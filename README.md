@@ -86,7 +86,7 @@ The live site's responses identify Vercel. The old Cloudflare commands reference
 
 CI validates changes without writing the production database. `pr.yml` validates every pull request and the merge queue (its job names are the `main` ruleset's required checks). Production migration application is an explicit **CI Pipeline** workflow dispatch from `main` with `apply_migrations` enabled, after tests, integration tests, and the build pass. It runs in the `supabase-production` GitHub environment: add required reviewers to that environment (it is separate from the Vercel-managed `Production` environment). Review `supabase db push --dry-run` before dispatch; do not use `--include-all` to bypass migration-history disagreements.
 
-Configure `SUPABASE_ACCESS_TOKEN`, the verified `SUPABASE_PROJECT_REF`, and `SUPABASE_DB_PASSWORD` as secrets in that protected environment. The job fails before linking if any is missing; the password allows noninteractive CLI access. Never paste these values into issues, logs, or chat.
+Configure the verified `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` as secrets in that protected environment. The job fails before connecting if either is missing. It connects through the project's IPv4 session pooler (`SUPABASE_POOLER_HOST` in `ci.yml`) because GitHub runners have no IPv6, so it needs no Supabase access token. Never paste these values into issues, logs, or chat.
 
 Before dispatching the migration job for the October 2026 security migrations, run these read-only checks:
 
