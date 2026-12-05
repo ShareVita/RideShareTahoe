@@ -1,5 +1,5 @@
 /**
- * "See How It Works" section — on-demand video link + 3-step walkthrough.
+ * "See How It Works" section — walkthrough video + 3-step walkthrough.
  */
 export default function VideoSection() {
   const steps = [
@@ -32,18 +32,24 @@ export default function VideoSection() {
           </p>
         </div>
 
-        <a
-          href="https://drive.google.com/file/d/1nU3MNDIvSYrcFMCS8rYSHRGox1TuUmXY/view"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-col items-center gap-4 rounded-3xl bg-slate-950 px-6 py-12 text-center text-white shadow-xl transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600"
-        >
-          <span aria-hidden="true" className="text-4xl">
-            ▶
-          </span>
-          <span className="text-xl font-semibold">Watch the RideShareTahoe walkthrough</span>
-          <span className="text-sm text-slate-300">Opens Google Drive in a new tab</span>
-        </a>
+        {/* Served from /public rather than Google Drive, whose player failed for some visitors. */}
+        <figure className="space-y-3">
+          <video
+            controls
+            playsInline
+            preload="none"
+            poster="/videos/how-it-works-poster.webp"
+            aria-label="RideShareTahoe walkthrough"
+            className="aspect-video w-full rounded-3xl bg-slate-950 shadow-2xl"
+          >
+            <source src="/videos/how-it-works.mp4" type="video/mp4" />
+            <track kind="captions" src="/videos/how-it-works.en.vtt" srcLang="en" label="English" />
+            <a href="/videos/how-it-works.mp4">Download the walkthrough video</a>
+          </video>
+          <figcaption className="text-center text-sm text-slate-500">
+            2-minute walkthrough: set up your profile, find or post a ride, and message drivers.
+          </figcaption>
+        </figure>
 
         {/* 3-step how it works */}
         <div className="grid gap-8 md:grid-cols-3">
