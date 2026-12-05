@@ -1,4 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { TAHOE_TIME_ZONE } from '@/lib/dateFormat';
+import { createAdminClient } from '@/lib/supabase/server';
+import { getAppUrl, getUserWithEmail, sendEmail } from '@/libs/email';
+import { alreadyNotifiedOfUnread } from '@/libs/email/messageNotifications';
 
 interface ConversationRow {
   id: string;
@@ -147,5 +151,71 @@ export async function sendConversationMessage(
 
   if (updateError) {
     throw updateError;
+  }
+
+  await notifyNewMessage({
+    senderId,
+    recipientId,
+    conversationId: conversation.id,
+    content,
+  });
+}
+
+/**
+ * Emails the recipient that they have a new message, at most once per unread
+ * stretch of the thread (see alreadyNotifiedOfUnread). Never throws: a failed
+ * email must not fail the message, request or booking change that caused it.
+ */
+export async function notifyNewMessage({
+  senderId,
+  recipientId,
+  conversationId,
+  content,
+}: {
+  senderId: string;
+  recipientId: string;
+  conversationId: string;
+  content: string;
+}): Promise<void> {
+  if (recipientId === senderId) return;
+  try {
+    const adminSupabase = createAdminClient();
+
+    // If the check itself fails, send anyway: a duplicate is better than a
+    // missed notification.
+    const [recipient, senderResult, alreadyNotified] = await Promise.all([
+      getUserWithEmail(adminSupabase, recipientId),
+      adminSupabase.from('profiles').select('first_name, last_name').eq('id', senderId).single(),
+      alreadyNotifiedOfUnread(adminSupabase, { recipientId, conversationId }).catch(
+        (checkError: unknown) => {
+          console.error('Could not check earlier message notifications:', checkError);
+          return false;
+        }
+      ),
+    ]);
+
+    if (recipient?.email && senderResult.data && !alreadyNotified) {
+      const sender = senderResult.data;
+      await sendEmail({
+        userId: recipientId,
+        to: recipient.email,
+        emailType: 'new_message',
+        payload: {
+          recipientName: recipient.first_name || '',
+          senderName: `${sender.first_name} ${sender.last_name}`.trim(),
+          senderInitial: (sender.first_name || 'U')[0].toUpperCase(),
+          messagePreview: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
+          messageTime: new Date().toLocaleString('en-US', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: TAHOE_TIME_ZONE,
+          }),
+          messageUrl: `${getAppUrl()}/messages?conversation=${encodeURIComponent(conversationId)}`,
+          threadId: conversationId,
+        },
+      });
+    }
+  } catch (emailError: unknown) {
+    console.error('Error sending message notification email:', emailError);
   }
 }
