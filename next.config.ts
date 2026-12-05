@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Overrides the no-store rule above so the 5.5 MB walkthrough isn't re-downloaded on every visit.
+        source: '/videos/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
+      {
         source: '/api/(.*)',
         headers: [
           { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
