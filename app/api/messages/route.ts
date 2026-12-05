@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { TAHOE_TIME_ZONE } from '@/lib/dateFormat';
 import {
   getAuthenticatedUser,
   createUnauthorizedResponse,
@@ -8,8 +7,7 @@ import {
 import { createAdminClient } from '@/lib/supabase/server';
 import { checkSupabaseRateLimit } from '@/libs/rateLimit';
 import { isValidUUID } from '@/libs/validation';
-import { getAppUrl, getUserWithEmail, sendEmail } from '@/libs/email';
-import { alreadyNotifiedOfUnread } from '@/libs/email/messageNotifications';
+import { notifyNewMessage } from '@/lib/supabase/conversations';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -192,54 +190,12 @@ export async function POST(request: NextRequest) {
 
     if (messageError) throw messageError;
 
-    // Send email notification to recipient
-    try {
-      // Don't send email to self
-      if (recipient_id !== user.id) {
-        const adminSupabase = createAdminClient();
-
-        // One email per unread stretch, not one per message (see
-        // alreadyNotifiedOfUnread). If the check itself fails, send anyway: a
-        // duplicate is better than a missed notification.
-        const [recipient, senderResult, alreadyNotified] = await Promise.all([
-          getUserWithEmail(adminSupabase, recipient_id),
-          adminSupabase.from('profiles').select('first_name, last_name').eq('id', user.id).single(),
-          alreadyNotifiedOfUnread(adminSupabase, {
-            recipientId: recipient_id,
-            conversationId,
-          }).catch((checkError: unknown) => {
-            console.error('Could not check earlier message notifications:', checkError);
-            return false;
-          }),
-        ]);
-
-        if (recipient?.email && senderResult.data && !alreadyNotified) {
-          const sender = senderResult.data;
-          await sendEmail({
-            userId: recipient_id,
-            to: recipient.email,
-            emailType: 'new_message',
-            payload: {
-              recipientName: recipient.first_name || '',
-              senderName: `${sender.first_name} ${sender.last_name}`.trim(),
-              senderInitial: (sender.first_name || 'U')[0].toUpperCase(),
-              messagePreview:
-                trimmedContent.substring(0, 100) + (trimmedContent.length > 100 ? '...' : ''),
-              messageTime: new Date().toLocaleString('en-US', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-                timeZone: TAHOE_TIME_ZONE,
-              }),
-              messageUrl: `${getAppUrl()}/messages?conversation=${encodeURIComponent(conversationId)}`,
-              threadId: conversationId,
-            },
-          });
-        }
-      }
-    } catch (emailError: unknown) {
-      console.error('Error sending message notification email:', emailError);
-      // Don't fail the message creation if email fails
-    }
+    await notifyNewMessage({
+      senderId: user.id,
+      recipientId: recipient_id,
+      conversationId,
+      content: trimmedContent,
+    });
 
     return NextResponse.json({
       success: true,

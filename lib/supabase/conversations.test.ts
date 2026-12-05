@@ -1,5 +1,24 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as conversationModule from './conversations';
+import { sendEmail } from '@/libs/email';
+
+jest.mock('@/lib/supabase/server', () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({ single: async () => ({ data: { first_name: 'Ava', last_name: 'Skier' } }) }),
+      }),
+    }),
+  }),
+}));
+jest.mock('@/libs/email/messageNotifications', () => ({
+  alreadyNotifiedOfUnread: jest.fn().mockResolvedValue(false),
+}));
+jest.mock('@/libs/email', () => ({
+  getAppUrl: () => 'https://www.ridesharetahoe.com',
+  getUserWithEmail: jest.fn().mockResolvedValue({ first_name: 'Ben', email: 'ben@example.test' }),
+  sendEmail: jest.fn(),
+}));
 
 type MaybeSingleResult<T = unknown> = {
   data: T | null;
@@ -124,7 +143,7 @@ describe('ensureConversationForRide', () => {
 });
 
 describe('sendConversationMessage', () => {
-  it('inserts the message and updates the conversation timestamp', async () => {
+  it('inserts the message, updates the conversation timestamp, and emails the recipient', async () => {
     const conversationRow = {
       id: 'conv-123',
       participant1_id: 'alpha',
@@ -196,5 +215,15 @@ describe('sendConversationMessage', () => {
     });
     expect(update).toHaveBeenCalledWith({ last_message_at: expect.any(String) });
     expect(updateEq).toHaveBeenCalledWith('id', 'conv-123');
+    // Booking requests, responses and invitations go through here, so the
+    // other person must get the same email a chat message sends.
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'bravo',
+        to: 'ben@example.test',
+        emailType: 'new_message',
+        payload: expect.objectContaining({ senderName: 'Ava Skier', threadId: 'conv-123' }),
+      })
+    );
   });
 });
