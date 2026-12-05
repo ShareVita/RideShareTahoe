@@ -45,14 +45,26 @@ describe('Horizontal security and lifecycle with real Auth/PostgREST', () => {
     }
   });
 
-  it.each(['profiles', 'rides', 'vehicles'] as const)(
-    'denies anonymous base-table reads: %s',
-    async (table) => {
-      const { data, error } = await anon.from(table).select('id');
-      expect(data).toBeNull();
-      expect(error?.code).toBe('42501');
+  it('denies anonymous reads of every exposed table', async () => {
+    // PostgREST's schema root lists every table it exposes, so a new table or
+    // a re-granted one fails here without updating a hardcoded list.
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const schema = await fetch(`${url}/rest/v1/`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+    }).then((response) => response.json());
+    const tables = Object.keys(schema.definitions);
+    expect(tables).toEqual(expect.arrayContaining(['profiles', 'rides', 'trip_bookings']));
+
+    const readable: string[] = [];
+    for (const table of tables) {
+      const { error } = await anon
+        .from(table as 'profiles')
+        .select('*')
+        .limit(1);
+      if (error?.code !== '42501') readable.push(table);
     }
-  );
+    expect(readable).toEqual([]);
+  });
 
   it('allows ordinary owner edits but rejects persisted privilege escalation', async () => {
     const ordinary = await member

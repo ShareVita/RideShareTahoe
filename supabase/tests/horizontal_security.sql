@@ -21,12 +21,13 @@ SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 DO $$
 DECLARE table_name text;
 BEGIN
-  FOREACH table_name IN ARRAY ARRAY['profiles', 'rides', 'vehicles'] LOOP
-    BEGIN
-      EXECUTE format('SELECT * FROM public.%I', table_name);
-      RAISE EXCEPTION 'FAIL anonymous read allowed: %', table_name;
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
-    END;
+  FOR table_name IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    IF has_table_privilege('anon', format('public.%I', table_name),
+         'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+       OR has_any_column_privilege('anon', format('public.%I', table_name),
+         'SELECT, INSERT, UPDATE') THEN
+      RAISE EXCEPTION 'FAIL anonymous table access allowed: %', table_name;
+    END IF;
   END LOOP;
   BEGIN
     PERFORM public.search_users('', 0, 10);
@@ -44,7 +45,7 @@ BEGIN
   EXCEPTION WHEN raise_exception OR insufficient_privilege THEN
     IF SQLERRM LIKE 'FAIL%' THEN RAISE; END IF;
   END;
-  RAISE NOTICE 'PASS anonymous base-table reads, private-email RPC and rate-limit reset denied';
+  RAISE NOTICE 'PASS anonymous table access, private-email RPC and rate-limit reset denied';
 END $$;
 
 SET LOCAL ROLE authenticated;

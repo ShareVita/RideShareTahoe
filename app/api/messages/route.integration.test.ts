@@ -574,10 +574,11 @@ describeIntegration('Messages API Integration Test', () => {
       const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
       // Try to fetch messages without authentication
-      const { data: messages } = await client.from('messages').select('*');
+      const { data: messages, error } = await client.from('messages').select('*');
 
-      // Should return empty array due to RLS
-      expect(messages).toEqual([]);
+      // Signed-out visitors have no table access at all, not merely no visible rows
+      expect(messages).toBeNull();
+      expect(error?.code).toBe('42501');
     });
   });
 
