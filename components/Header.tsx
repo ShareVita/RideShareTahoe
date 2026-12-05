@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import OptimizedImage from './ui/OptimizedImage';
@@ -14,6 +14,13 @@ interface HeaderProps {
   transparent?: boolean;
 }
 
+const subscribeToScroll = (onChange: () => void) => {
+  window.addEventListener('scroll', onChange, { passive: true });
+  return () => window.removeEventListener('scroll', onChange);
+};
+const isScrolled = () => window.scrollY > 16;
+const isScrolledOnServer = () => false;
+
 /**
  * Public header component.
  * Displays the logo and a sign-in button.
@@ -23,6 +30,9 @@ const Header = ({ transparent = false }: HeaderProps) => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  // The white text is only readable over the dark hero, so go solid once the page scrolls.
+  const scrolled = useSyncExternalStore(subscribeToScroll, isScrolled, isScrolledOnServer);
+  const overlay = transparent && !scrolled;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -32,7 +42,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
   return (
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-colors duration-300 ${
-        transparent
+        overlay
           ? 'bg-slate-900/10 backdrop-blur-[2px] border-b border-white/10'
           : 'bg-slate-950 text-white border-b border-white/10'
       }`}
