@@ -1,6 +1,9 @@
-import { Resend } from 'npm:resend@4';
+import { Resend } from 'npm:resend@6.41.0';
+import { Webhook } from 'npm:standardwebhooks@1.0.0';
 
 const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
+// Supabase Auth signs every hook request with this secret ("v1,whsec_<base64>").
+const hookSecret = (Deno.env.get('SEND_EMAIL_HOOK_SECRET') ?? '').replace('v1,whsec_', '');
 
 const APP_NAME = 'RideShareTahoe';
 const FROM_EMAIL = 'noreply@ridesharetahoe.com';
@@ -19,14 +22,48 @@ interface AuthEmailPayload {
   };
 }
 
+const json = (body: unknown, status: number) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 Deno.serve(async (req: Request) => {
-  const payload: AuthEmailPayload = await req.json();
+  const body = await req.text();
+
+  let payload: AuthEmailPayload;
+  try {
+    // Only Supabase Auth holds the secret, so an unsigned or forged request
+    // cannot make this function send sign-in emails. A missing secret also
+    // fails here, so the function never sends without verification.
+    payload = new Webhook(hookSecret).verify(
+      body,
+      Object.fromEntries(req.headers)
+    ) as AuthEmailPayload;
+  } catch (error) {
+    console.error('Rejected auth email request:', (error as Error).message);
+    return json({ error: { http_code: 401, message: 'Invalid signature' } }, 401);
+  }
+
   const { user, email_data } = payload;
 
   // Use Supabase's own verify endpoint (same as default templates).
   // This handles PKCE correctly and redirects to our callback with ?code=
   // which the existing OAuth handler in /api/auth/callback already processes.
-  const magicLink = `${Deno.env.get('SUPABASE_URL')}/auth/v1/verify?token=${email_data.token_hash}&type=${email_data.email_action_type}&redirect_to=${encodeURIComponent(email_data.redirect_to)}`;
+  const params = new URLSearchParams({
+    token: email_data.token_hash,
+    type: email_data.email_action_type,
+    redirect_to: email_data.redirect_to,
+  });
+  const magicLink = `${Deno.env.get('SUPABASE_URL')}/auth/v1/verify?${params}`;
 
   const { error } = await resend.emails.send({
     from: `${APP_NAME} <${FROM_EMAIL}>`,
@@ -36,7 +73,7 @@ Deno.serve(async (req: Request) => {
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
         <h2 style="color: #0f172a;">Sign in to ${APP_NAME}</h2>
         <p style="color: #475569;">Click the button below to securely sign in. This link expires in 1 hour.</p>
-        <a href="${magicLink}"
+        <a href="${escapeHtml(magicLink)}"
            style="display: inline-block; margin: 24px 0; padding: 12px 24px; background: #10b981; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;">
           Sign in to ${APP_NAME}
         </a>
@@ -49,14 +86,8 @@ Deno.serve(async (req: Request) => {
 
   if (error) {
     console.error('Resend error:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return json({ error: { http_code: 500, message: error.message } }, 500);
   }
 
-  return new Response(JSON.stringify({ message: 'Email sent' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return json({}, 200);
 });
