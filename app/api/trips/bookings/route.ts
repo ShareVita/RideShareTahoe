@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createTripBookingSchema } from '@/libs/validations/trips';
 import { z } from 'zod';
 import { sendConversationMessage } from '@/lib/supabase/conversations';
-import { formatDateLabel, formatTimeLabel, tahoeDateTime } from '@/lib/dateFormat';
+import { formatDateLabel, formatDayLabel, formatTimeLabel, tahoeDateTime } from '@/lib/dateFormat';
 
 /**
  * Creates a new trip booking request.
@@ -224,5 +224,6 @@ async function notifyDriverAboutBookingRequest({
     recipientId: driverId,
     rideId: ride.id,
     content: messageContent,
+    emailHeadline: `${passengerProfile?.first_name?.trim() || 'Someone'} requested a seat for ${formatDayLabel(pickupDate) ?? pickupDate}`,
   });
 }

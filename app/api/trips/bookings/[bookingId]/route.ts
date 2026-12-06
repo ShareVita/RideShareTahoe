@@ -8,7 +8,7 @@ import {
 import { sendConversationMessage } from '@/lib/supabase/conversations';
 import { z } from 'zod';
 import type { Database } from '@/types/database.types';
-import { TAHOE_TIME_ZONE } from '@/lib/dateFormat';
+import { formatDayLabel, TAHOE_TIME_ZONE, tahoeDate } from '@/lib/dateFormat';
 
 const bookingActionSchema = z.object({
   action: z.enum(['approve', 'deny', 'cancel']),
@@ -107,7 +107,7 @@ export async function PATCH(
       );
     }
 
-    const content = buildBookingMessage({
+    const { content, emailHeadline } = buildBookingMessage({
       booking,
       userRole,
       action: body.action,
@@ -121,6 +121,7 @@ export async function PATCH(
         recipientId,
         rideId: booking.ride_id,
         content,
+        emailHeadline,
       });
     } catch (conversationError: unknown) {
       console.error('Error notifying participant about booking response', conversationError);
@@ -210,7 +211,8 @@ function getActionType(
 }
 
 /**
- * Builds the booking message content for notifications.
+ * Builds the chat message for a booking change, and the line the other
+ * person's email leads with (also its subject).
  */
 function buildBookingMessage({
   booking,
@@ -220,7 +222,7 @@ function buildBookingMessage({
   booking: BookingWithRelations;
   userRole: 'driver' | 'passenger';
   action: 'approve' | 'deny' | 'cancel';
-}): string {
+}): { content: string; emailHeadline: string } {
   const rideLabel = booking.ride
     ? booking.ride.title || `${booking.ride.start_location} → ${booking.ride.end_location}`
     : 'the trip';
@@ -233,6 +235,10 @@ function buildBookingMessage({
         timeZone: TAHOE_TIME_ZONE,
       })
     : '';
+  const day =
+    formatDayLabel(
+      booking.pickup_time ? tahoeDate(new Date(booking.pickup_time)) : booking.ride?.departure_date
+    ) ?? 'the ride';
 
   const passengerName = booking.passenger
     ? `${booking.passenger.first_name ?? ''} ${booking.passenger.last_name ?? ''}`.trim()
@@ -240,24 +246,44 @@ function buildBookingMessage({
   const driverName = booking.driver
     ? `${booking.driver.first_name ?? ''} ${booking.driver.last_name ?? ''}`.trim()
     : 'Driver';
+  const passengerFirstName = booking.passenger?.first_name?.trim() || 'Your rider';
+  const driverFirstName = booking.driver?.first_name?.trim() || 'Your driver';
 
   if (userRole === 'driver') {
     if (action === 'approve') {
-      return `I confirmed ${passengerName} for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`;
+      return {
+        content: `I confirmed ${passengerName} for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`,
+        emailHeadline: `${driverFirstName} confirmed your seat for ${day}`,
+      };
     }
     if (action === 'deny') {
       // Driver denying a passenger request (pending) vs canceling their own invitation (invited)
       if (booking.status === 'invited') {
-        return `I cancelled the invitation to ${passengerName} for ${rideLabel}.`;
+        return {
+          content: `I cancelled the invitation to ${passengerName} for ${rideLabel}.`,
+          emailHeadline: `${driverFirstName} cancelled your invitation for ${day}`,
+        };
       }
-      return `I declined the request from ${passengerName} for ${rideLabel}.`;
+      return {
+        content: `I declined the request from ${passengerName} for ${rideLabel}.`,
+        emailHeadline: `${driverFirstName} declined your seat request for ${day}`,
+      };
     }
   } else if (action === 'cancel') {
-    return `I cancelled my request for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`;
+    return {
+      content: `I cancelled my request for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`,
+      emailHeadline: `${passengerFirstName} cancelled their seat request for ${day}`,
+    };
   } else if (action === 'approve') {
-    return `I accepted the invite from ${driverName} for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`;
+    return {
+      content: `I accepted the invite from ${driverName} for ${rideLabel}. Pickup: ${booking.pickup_location ?? 'TBD'} ${pickupTime}`,
+      emailHeadline: `${passengerFirstName} accepted your invitation for ${day}`,
+    };
   } else if (action === 'deny') {
-    return `I declined the invitation from ${driverName} for ${rideLabel}.`;
+    return {
+      content: `I declined the invitation from ${driverName} for ${rideLabel}.`,
+      emailHeadline: `${passengerFirstName} declined your invitation for ${day}`,
+    };
   }
-  return '';
+  return { content: '', emailHeadline: '' };
 }

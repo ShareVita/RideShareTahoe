@@ -67,15 +67,52 @@ describe('PATCH /api/trips/bookings/[bookingId]', () => {
     );
   }
 
+  // Pickup is 9:15 AM Thursday, Dec 25 in Tahoe.
   it.each([
-    ['pending', 'driver', 'approve', 'confirmed', 'confirmed'],
-    ['pending', 'passenger', 'cancel', 'cancelled', 'cancelled my request'],
-    ['invited', 'passenger', 'approve', 'confirmed', 'accepted the invite'],
-    ['invited', 'passenger', 'deny', 'cancelled', 'declined the invitation'],
-    ['invited', 'driver', 'deny', 'cancelled', 'cancelled the invitation'],
+    ['pending', 'driver', 'approve', 'confirmed', 'confirmed', 'Driver confirmed your seat'],
+    [
+      'pending',
+      'driver',
+      'deny',
+      'cancelled',
+      'declined the request',
+      'Driver declined your seat request',
+    ],
+    [
+      'pending',
+      'passenger',
+      'cancel',
+      'cancelled',
+      'cancelled my request',
+      'Rider cancelled their seat request',
+    ],
+    [
+      'invited',
+      'passenger',
+      'approve',
+      'confirmed',
+      'accepted the invite',
+      'Rider accepted your invitation',
+    ],
+    [
+      'invited',
+      'passenger',
+      'deny',
+      'cancelled',
+      'declined the invitation',
+      'Rider declined your invitation',
+    ],
+    [
+      'invited',
+      'driver',
+      'deny',
+      'cancelled',
+      'cancelled the invitation',
+      'Driver cancelled your invitation',
+    ],
   ])(
     'handles %s %s %s and notifies only after success',
-    async (status, role, action, next, message) => {
+    async (status, role, action, next, message, headline) => {
       const { mutation } = setup(status, role);
       const response = await act(action);
       expect(response.status).toBe(200);
@@ -85,6 +122,7 @@ describe('PATCH /api/trips/bookings/[bookingId]', () => {
         expect.objectContaining({
           recipientId: role === 'driver' ? 'passenger' : 'driver',
           content: expect.stringContaining(message),
+          emailHeadline: `${headline} for Thu, Dec 25`,
         })
       );
       if (action === 'approve') {

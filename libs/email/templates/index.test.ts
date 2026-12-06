@@ -28,3 +28,17 @@ it('rejects active-content URL protocols rather than merely escaping HTML', asyn
     loadEmailTemplate('meeting_reminder', { meetingUrl: 'javascript:alert(1)' })
   ).rejects.toThrow('Unsafe email URL');
 });
+
+it('leads message emails with what happened and links to the conversation', async () => {
+  const rendered = await loadEmailTemplate('new_message', {
+    headline: 'Riley requested a seat for Sat, Dec 12',
+    recipientName: 'Dana',
+    messageUrl: 'https://www.ridesharetahoe.com/messages?conversation=conv-1',
+  });
+  expect(rendered.subject).toBe('Riley requested a seat for Sat, Dec 12');
+  expect(rendered.html).toContain('Riley requested a seat for Sat, Dec 12.');
+  expect(rendered.html).toContain(
+    'href="https://www.ridesharetahoe.com/messages?conversation=conv-1"'
+  );
+  expect(rendered.text).toContain('https://www.ridesharetahoe.com/messages?conversation=conv-1');
+});

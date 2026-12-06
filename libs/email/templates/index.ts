@@ -51,7 +51,7 @@ const TEMPLATE_REGISTRY = {
     html: 'new-message-notification.html',
     text: 'new-message-notification.txt',
     subject: (vars: TemplateVariables) =>
-      `New message from ${vars.senderName || 'someone'} on RideShareTahoe 💬`,
+      String(vars.headline || `${vars.senderName || 'Someone'} sent you a message`),
   },
   meeting_scheduled: {
     html: 'meeting-scheduled-confirmation.html',

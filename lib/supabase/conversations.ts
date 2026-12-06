@@ -18,6 +18,8 @@ interface SendConversationMessageOptions {
   rideId?: string | null;
   content: string;
   subject?: string | null;
+  /** What the email says happened, such as "Riley requested a seat for Sat, Dec 12". */
+  emailHeadline?: string;
 }
 
 /**
@@ -114,7 +116,15 @@ export async function ensureConversationForRide(
 export async function sendConversationMessage(
   options: SendConversationMessageOptions
 ): Promise<void> {
-  const { supabase, senderId, recipientId, rideId, content, subject = null } = options;
+  const {
+    supabase,
+    senderId,
+    recipientId,
+    rideId,
+    content,
+    subject = null,
+    emailHeadline,
+  } = options;
   const { data: recipient, error: recipientError } = await supabase
     .from('profiles')
     .select('deleted_at')
@@ -158,6 +168,7 @@ export async function sendConversationMessage(
     recipientId,
     conversationId: conversation.id,
     content,
+    headline: emailHeadline,
   });
 }
 
@@ -171,11 +182,14 @@ export async function notifyNewMessage({
   recipientId,
   conversationId,
   content,
+  headline,
 }: {
   senderId: string;
   recipientId: string;
   conversationId: string;
   content: string;
+  /** Email subject and opening line; defaults to "<sender> sent you a message". */
+  headline?: string;
 }): Promise<void> {
   if (recipientId === senderId) return;
   try {
@@ -196,15 +210,18 @@ export async function notifyNewMessage({
 
     if (recipient?.email && senderResult.data && !alreadyNotified) {
       const sender = senderResult.data;
+      const senderName =
+        `${sender.first_name ?? ''} ${sender.last_name ?? ''}`.trim() || 'A RideShareTahoe member';
       await sendEmail({
         userId: recipientId,
         to: recipient.email,
         emailType: 'new_message',
         payload: {
-          recipientName: recipient.first_name || '',
-          senderName: `${sender.first_name} ${sender.last_name}`.trim(),
-          senderInitial: (sender.first_name || 'U')[0].toUpperCase(),
-          messagePreview: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
+          headline: headline ?? `${senderName} sent you a message`,
+          recipientName: recipient.first_name || 'there',
+          senderName,
+          // Long enough to keep a booking note and its pickup time intact.
+          messagePreview: content.length > 280 ? `${content.substring(0, 280)}…` : content,
           messageTime: new Date().toLocaleString('en-US', {
             dateStyle: 'medium',
             timeStyle: 'short',

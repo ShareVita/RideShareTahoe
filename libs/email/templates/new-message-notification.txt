@@ -1,23 +1,14 @@
-New Message on RideShareTahoe
+Hi {{recipientName}},
 
-Hi {{recipientName}}!
+{{headline}}.
 
-You've received a new message on RideShareTahoe from {{senderName}}.
+{{messagePreview}}
+— {{senderName}} · {{messageTime}}
 
-Message Preview:
-"{{messagePreview}}"
+Open the conversation: {{messageUrl}}
 
-Time: {{messageTime}}
-
-View your messages: {{appUrl}}/messages
-
-Quick tip: Responding quickly helps build trust in our community. The faster you reply, the more likely you are to secure that ride!
-
-Happy travels,
-The RideShareTahoe Team 🏔️
+Replying soon helps everyone plan their trip. Meeting someone new? Read the safety tips: {{appUrl}}/safety
 
 ---
-RideShareTahoe is a community platform connecting the Bay Area to Lake Tahoe.
-
-You received this notification because you have a new message on RideShareTahoe. 
-Promotional email preferences do not affect message notifications. Contact support: {{supportEmail}}
+You're getting this because someone messaged you on RideShareTahoe. Unsubscribing from tips and newsletters doesn't turn off message alerts.
+RideShareTahoe · Market St, San Francisco, CA

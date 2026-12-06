@@ -6,7 +6,7 @@ import {
 } from '@/lib/supabase/auth';
 import { z } from 'zod';
 import { sendConversationMessage } from '@/lib/supabase/conversations';
-import { formatDateLabel, formatTimeLabel } from '@/lib/dateFormat';
+import { formatDateLabel, formatDayLabel, formatTimeLabel } from '@/lib/dateFormat';
 
 const invitationSchema = z.object({
   ride_id: z.uuid(),
@@ -136,6 +136,7 @@ export async function POST(request: NextRequest) {
         recipientId: body.passenger_id,
         rideId: body.ride_id,
         content,
+        emailHeadline: `${driverProfile?.first_name?.trim() || 'A driver'} invited you on their ride for ${formatDayLabel(ride.departure_date) ?? ride.departure_date}`,
       });
     } catch (conversationError: unknown) {
       console.error('Unable to notify passenger about invitation', conversationError);
