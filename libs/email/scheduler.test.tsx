@@ -34,6 +34,7 @@ type SupabaseMock = {
   delete: jest.Mock;
   eq: jest.Mock;
   lte: jest.Mock;
+  lt: jest.Mock;
   is: jest.Mock;
   limit: jest.Mock;
   order: jest.Mock;
@@ -49,6 +50,7 @@ const mockSupabase: SupabaseMock = {
   delete: jest.fn(() => mockSupabase),
   eq: jest.fn(() => mockSupabase),
   lte: jest.fn(() => mockSupabase),
+  lt: jest.fn(),
   is: jest.fn(() => mockSupabase),
   limit: jest.fn(() => mockSupabase),
   order: jest.fn(() => mockSupabase),
@@ -108,6 +110,8 @@ describe('Scheduled Email Functions', () => {
     mockSupabase.delete.mockImplementation(() => mockSupabase);
     mockSupabase.eq.mockImplementation(() => mockSupabase);
     mockSupabase.lte.mockImplementation(() => mockSupabase);
+    // Ends the overdue-cancellation update: nothing was overdue.
+    mockSupabase.lt.mockReset().mockResolvedValue({ count: 0, error: null });
     mockSupabase.is.mockImplementation(() => mockSupabase);
     mockSupabase.limit.mockImplementation(() => mockSupabase);
     mockSupabase.order.mockImplementation(() => mockSupabase);
@@ -145,7 +149,7 @@ describe('Scheduled Email Functions', () => {
 
       const result = await processScheduledEmails();
 
-      expect(result).toEqual({ processed: 0, errors: [] });
+      expect(result).toEqual({ processed: 0, expired: 0, errors: [] });
       expect(mockSupabase.from).toHaveBeenCalledWith('scheduled_emails');
       expect(mockSupabase.select).toHaveBeenCalledWith('id');
       expect(mockSupabase.limit).toHaveBeenCalledWith(1);
@@ -157,7 +161,7 @@ describe('Scheduled Email Functions', () => {
 
       const result = await processScheduledEmails();
 
-      expect(result).toEqual({ processed: 0, errors: [] });
+      expect(result).toEqual({ processed: 0, expired: 0, errors: [] });
       expect(mockSupabase.from).toHaveBeenCalledWith('scheduled_emails');
       expect(mockSupabase.lte).toHaveBeenCalledWith('run_after', MOCK_DATE);
       expect(mockSupabase.is).toHaveBeenCalledWith('picked_at', null);
@@ -186,7 +190,7 @@ describe('Scheduled Email Functions', () => {
 
       const result = await processScheduledEmails();
 
-      expect(result).toEqual({ processed: 1, errors: [] });
+      expect(result).toEqual({ processed: 1, expired: 0, errors: [] });
       expect(mockSupabase.update).toHaveBeenCalledWith({ picked_at: MOCK_DATE });
       expect(mockSupabase.eq).toHaveBeenCalledWith('id', mockEmail.id);
 
@@ -199,7 +203,7 @@ describe('Scheduled Email Functions', () => {
         userId: mockEmail.user_id,
         to: mockUserPrivateInfo.email,
         emailType: mockEmail.email_type,
-        payload: mockEmail.payload,
+        payload: { userName: mockUserProfile.first_name, ...mockEmail.payload },
       });
     });
 
@@ -225,7 +229,7 @@ describe('Scheduled Email Functions', () => {
       mockSupabase.limit.mockResolvedValueOnce({ data: [{}], error: null });
       mockSupabase.limit.mockResolvedValueOnce({ data: [mockEmail], error: null });
       mockSupabase.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
-      expect(await processScheduledEmails()).toEqual({ processed: 0, errors: [] });
+      expect(await processScheduledEmails()).toEqual({ processed: 0, expired: 0, errors: [] });
       expect(mockSupabase.eq).toHaveBeenCalledWith('status', 'pending');
       expect(mockSupabase.is).toHaveBeenCalledWith('picked_at', null);
       expect(mockedSendEmail).not.toHaveBeenCalled();

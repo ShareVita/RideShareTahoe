@@ -8,7 +8,7 @@ Welcome to RideShareTahoe, the community for Tahoe travelers!
 
 Step 1: Post a trip
 Driving to Tahoe or need a ride? Post your trip details to find the perfect travel companion. It's quick, easy, and helps share the cost of travel.
-Post a Trip: {{appUrl}}/post-ride
+Post a Trip: {{appUrl}}/rides/post
 
 Step 2: Find a ride
 Browse available rides and connect with drivers or passengers. Don't wait—secure your seat or fill your car today!
