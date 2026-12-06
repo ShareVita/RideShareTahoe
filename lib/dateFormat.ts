@@ -21,6 +21,17 @@ export function formatDateLabel(value: string | null | undefined) {
   });
 }
 
+/** Short day label for a `YYYY-MM-DD` date, such as "Sat, Dec 12". */
+export function formatDayLabel(value: string | null | undefined) {
+  const [year, month, day] = (value ?? '').split('T')[0].split('-').map(Number);
+  if (!year || !month || !day) return null;
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 /**
  * Formats a 24-hour time string into a 12-hour AM/PM label.
  *

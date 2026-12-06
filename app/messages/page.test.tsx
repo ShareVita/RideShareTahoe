@@ -318,6 +318,45 @@ describe('MessagesPage', () => {
     expect(within(otherMessage as HTMLElement).getByText(/2023/)).toHaveClass('text-gray-500');
   });
 
+  it('opens the conversation an email links to, not the most recent one', async () => {
+    const userId = '00000000-0000-4000-8000-000000000099';
+    const conversations = ['Jane', 'Bob', 'Cara'].map((name, index) => ({
+      id: `conversation-${index}`,
+      participant1_id: userId,
+      participant2_id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+      participant2: {
+        id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+        first_name: name,
+        last_name: 'Test',
+      },
+    }));
+    clientStub.from.mockImplementation((table: string) => {
+      const query: Record<string, jest.Mock> = {
+        select: jest.fn(() => query),
+        or: jest.fn(() => query),
+        eq: jest.fn(() => query),
+        in: jest.fn(() => query),
+        is: jest.fn(() => query),
+        order: jest.fn().mockResolvedValue({
+          data: table === 'conversations' ? conversations : [],
+          error: null,
+        }),
+        update: jest.fn(() => createUpdateChain()),
+      };
+      return query;
+    });
+    window.history.pushState({}, '', '/messages?conversation=conversation-1');
+    try {
+      render(<MessagesPage />);
+      const thread = (await screen.findByRole('textbox', { name: 'Message' })).closest('section');
+      expect(
+        within(thread as HTMLElement).getByRole('heading', { name: 'Bob Test' })
+      ).toBeVisible();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   it.each(['http', 'network'])(
     'restores the draft and removes the optimistic bubble after a %s failure',
     async (failure) => {

@@ -96,6 +96,7 @@ describe('POST /api/trips/bookings', () => {
       recipientId: ride.poster_id,
       rideId: requestBody.ride_id,
       content: expect.stringContaining('requested to join Snowy Ride on Dec 20, 2025 at 8:00 AM.'),
+      emailHeadline: 'Alice requested a seat for Sat, Dec 20',
     });
   });
 
