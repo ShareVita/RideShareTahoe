@@ -6,6 +6,7 @@ import {
 } from '@/lib/supabase/auth';
 import { z } from 'zod';
 import { sendConversationMessage } from '@/lib/supabase/conversations';
+import { formatDateLabel, formatTimeLabel } from '@/lib/dateFormat';
 
 const invitationSchema = z.object({
   ride_id: z.uuid(),
@@ -126,7 +127,8 @@ export async function POST(request: NextRequest) {
 
       const noteSuffix = body.driver_notes ? ` Note: "${body.driver_notes}".` : '';
 
-      const content = `${driverName} invited you to join the ride (${rideLabel}) on ${ride.departure_date} at ${ride.departure_time}.${noteSuffix}`;
+      const when = `${formatDateLabel(ride.departure_date) ?? ride.departure_date} at ${formatTimeLabel(ride.departure_time) ?? ride.departure_time}`;
+      const content = `${driverName} invited you to join the ride (${rideLabel}) on ${when}.${noteSuffix}`;
 
       await sendConversationMessage({
         supabase,

@@ -76,7 +76,7 @@ describe('POST /api/trips/invitations', () => {
       expect(sendConversationMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           recipientId: 'b6a5b6a7-6f7e-4d3f-9485-9bf6f9c0942f',
-          content: expect.stringContaining('invited you'),
+          content: expect.stringContaining('on Dec 20, 2025 at 8:30 AM.'),
         })
       );
     }

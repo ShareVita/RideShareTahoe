@@ -63,7 +63,9 @@ const ClientLayout = ({ children }: { children: React.ReactNode }) => {
       {children}
 
       {/* Show Success/Error messages anywhere from the app with toast() */}
+      {/* Start below the fixed site header so toasts never cover it. */}
       <Toaster
+        containerStyle={{ top: 72 }}
         toastOptions={{
           duration: 3000,
         }}

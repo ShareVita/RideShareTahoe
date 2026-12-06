@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createTripBookingSchema } from '@/libs/validations/trips';
 import { z } from 'zod';
 import { sendConversationMessage } from '@/lib/supabase/conversations';
-import { tahoeDateTime } from '@/lib/dateFormat';
+import { formatDateLabel, formatTimeLabel, tahoeDateTime } from '@/lib/dateFormat';
 
 /**
  * Creates a new trip booking request.
@@ -215,7 +215,8 @@ async function notifyDriverAboutBookingRequest({
 
   const noteSuffix = passengerNotes ? ` They wrote: "${passengerNotes}".` : '';
 
-  const messageContent = `${passengerName} just requested to join ${rideLabel} on ${pickupDate} at ${pickupTime}.${noteSuffix}`;
+  const when = `${formatDateLabel(pickupDate) ?? pickupDate} at ${formatTimeLabel(pickupTime) ?? pickupTime}`;
+  const messageContent = `${passengerName} just requested to join ${rideLabel} on ${when}.${noteSuffix}`;
 
   await sendConversationMessage({
     supabase,
