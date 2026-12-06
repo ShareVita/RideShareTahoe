@@ -1,34 +1,21 @@
-One Month with RideShareTahoe!
+Hi {{userName}},
 
-Hey {{userName}}!
+You've been on RideShareTahoe for a month. Thanks for being part of it.
 
-It's been a month since you joined RideShareTahoe, and we're glad you're here. Our community is growing, and every member makes a difference.
+Rides fill up when enough drivers and riders are heading the same way, and most people find us through a friend. If you know someone who drives up on weekends, or a crew that splits gas, send them our way.
 
-Help us grow — spread the word!
-- Tell a friend who drives to Tahoe
-- Share RideShareTahoe with your ski crew
-- Post about us on your socials
+Something you can paste:
+"I've been using RideShareTahoe to find rides to the mountains. It's a good way to split gas and meet people heading the same way: {{appUrl}}"
 
-Copy & share this blurb:
-"I've been using RideShareTahoe to find rides to the mountains — it's a great way to share costs and meet fellow travelers. Check it out at {{appUrl}}"
+We're also on Instagram (https://www.instagram.com/ridesharetahoe/), TikTok (https://www.tiktok.com/@ridesharetahoe), Facebook and LinkedIn.
 
-Follow us on social media!
-- Instagram: https://www.instagram.com/ridesharetahoe/
-- Facebook: https://www.facebook.com/people/Ridesharetahoe/61585689170017/
-- TikTok: https://www.tiktok.com/@ridesharetahoe
-- LinkedIn: https://www.linkedin.com/company/ridesharetahoe
+Browse rides: {{appUrl}}/rides/find
 
-Browse Rides: {{appUrl}}/community
+What's working, and what would you change? Tell us at {{supportEmail}}.
 
-We'd love your feedback! What's working? What could be better? Just reply to this email or reach out to our team at support@ridesharetahoe.com.
+See you up there,
+Kaia
 
-Thanks for riding with us!
-
-See you on the road,
-The RideShareTahoe Team
-
-FAQ: {{appUrl}}/faq
-Safety: {{appUrl}}/safety
-Unsubscribe: {{unsubscribeUrl}}
-
-RideShareTahoe is a community platform connecting the Bay Area to Lake Tahoe.
+---
+You're getting this because you joined RideShareTahoe. Unsubscribe from tips like this: {{unsubscribeUrl}}
+RideShareTahoe · Market St, San Francisco, CA

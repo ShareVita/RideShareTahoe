@@ -1,0 +1,18 @@
+Hi {{userName}},
+
+It's been a few days since you joined RideShareTahoe. Here's the quickest way to get your first ride on the calendar.
+
+Driving up?
+Post your trip with the seats you have and what you'd like to split for gas. People heading the same way can request a seat, and you choose who rides.
+Post a ride: {{appUrl}}/rides/post
+
+Need a ride?
+Browse drivers heading to Tahoe and request a seat, or post that you're looking and let drivers find you.
+Find a ride: {{appUrl}}/rides/find
+
+See you up there,
+Kaia
+
+---
+You're getting this because you joined RideShareTahoe. Unsubscribe from tips like this: {{unsubscribeUrl}}
+RideShareTahoe · Market St, San Francisco, CA
