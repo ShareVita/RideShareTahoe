@@ -188,7 +188,10 @@ async function prepareEmailContent(
 
   if (MARKETING_EMAIL_TYPES.has(emailType) && payload.unsubscribeUrl) {
     const url = String(payload.unsubscribeUrl);
-    // Explicit bulk content must also carry a visible unsubscribe link.
+    // Explicit bulk content must also carry a visible unsubscribe link. It can
+    // place the link itself with {{unsubscribeUrl}}; otherwise one is appended.
+    finalHtml = finalHtml?.replaceAll('{{unsubscribeUrl}}', url);
+    finalText = finalText?.replaceAll('{{unsubscribeUrl}}', url);
     if (finalHtml && !finalHtml.includes(url))
       finalHtml += `<p><a href="${url}">Unsubscribe from promotional emails</a></p>`;
     if (finalText && !finalText.includes(url))

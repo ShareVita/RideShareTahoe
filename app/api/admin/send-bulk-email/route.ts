@@ -4,6 +4,7 @@ import { sendEmail } from '@/libs/email/sendEmail';
 import { checkSupabaseRateLimit } from '@/libs/rateLimit';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getUsersWithEmails, type UserWithEmail } from '@/libs/email/helpers';
+import { rejectUnauthorizedCron } from '@/libs/cronAuth';
 
 interface BulkEmailResult {
   totalUsers: number;
@@ -38,34 +39,59 @@ const updateResultsWithBatch = (results: BulkEmailResult, batchResults: BatchRes
   }
 };
 
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!
+  );
+
+// Names are member-controlled, so they are escaped before going into HTML.
+const personalize = (content: string, user: UserWithEmail, html: boolean) => {
+  const values: Record<string, string> = {
+    first_name: user.first_name || '',
+    last_name: user.last_name || '',
+    email: user.email,
+    userName: user.first_name || 'there',
+  };
+  return content.replace(/{{(first_name|last_name|email|userName)}}/g, (_match, key: string) =>
+    html ? escapeHtml(values[key]) : values[key]
+  );
+};
+
 /**
- * Sends bulk emails to users.
+ * Sends bulk emails to users, or only to `userIds` when given.
  * Supports batch processing, rate limiting, and email personalization.
+ * Callers authorize with an admin session or the scheduler secret.
  */
 export async function POST(request: NextRequest) {
-  const { user, authError, supabase } = await getAuthenticatedUser(request);
+  let requesterId = 'scheduler';
+  if (rejectUnauthorizedCron(request)) {
+    const { user, authError, supabase } = await getAuthenticatedUser(request);
 
-  if (authError || !user) {
-    return createUnauthorizedResponse(authError);
-  }
+    if (authError || !user) {
+      return createUnauthorizedResponse(authError);
+    }
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single();
-  if (profileError) {
-    return NextResponse.json({ error: 'Unable to authorize admin request' }, { status: 500 });
-  }
-  if (profile?.is_admin !== true) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single();
+    if (profileError) {
+      return NextResponse.json({ error: 'Unable to authorize admin request' }, { status: 500 });
+    }
+    if (profile?.is_admin !== true) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+    requesterId = user.id;
   }
   try {
     const adminSupabase = createAdminClient();
     // Apply rate limiting
     const rateLimitResult = await checkSupabaseRateLimit(
       adminSupabase,
-      user.id,
+      requesterId,
       'admin-bulk-email',
       {
         maxRequests: 10,
@@ -92,7 +118,20 @@ export async function POST(request: NextRequest) {
       textContent,
       batchSize = 50,
       delayMs = 1000,
+      userIds,
     } = await request.json();
+
+    if (
+      userIds !== undefined &&
+      (!Array.isArray(userIds) ||
+        userIds.length === 0 ||
+        !userIds.every((id) => typeof id === 'string'))
+    ) {
+      return NextResponse.json(
+        { error: 'userIds must be a non-empty array of user IDs' },
+        { status: 400 }
+      );
+    }
 
     if (!subject || !htmlContent) {
       return NextResponse.json(
@@ -125,6 +164,10 @@ export async function POST(request: NextRequest) {
     let usersWithEmails: UserWithEmail[];
     try {
       usersWithEmails = await getUsersWithEmails(adminSupabase, { excludeBanned: true });
+      if (userIds) {
+        const wanted = new Set<string>(userIds);
+        usersWithEmails = usersWithEmails.filter((member) => wanted.has(member.id));
+      }
     } catch (usersError) {
       console.error('Error fetching users:', usersError);
       return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
@@ -165,17 +208,9 @@ export async function POST(request: NextRequest) {
 
         for (let attempt = 0; attempt <= maxRetries; attempt++) {
           try {
-            // Personalize email content
-            const personalizedHtml = htmlContent
-              .replaceAll('{{first_name}}', user.first_name || '')
-              .replaceAll('{{last_name}}', user.last_name || '')
-              .replaceAll('{{email}}', userEmail);
-
+            const personalizedHtml = personalize(htmlContent, user, true);
             const personalizedText = textContent
-              ? textContent
-                  .replaceAll('{{first_name}}', user.first_name || '')
-                  .replaceAll('{{last_name}}', user.last_name || '')
-                  .replaceAll('{{email}}', userEmail)
+              ? personalize(textContent, user, false)
               : undefined;
 
             const event = await sendEmail({
