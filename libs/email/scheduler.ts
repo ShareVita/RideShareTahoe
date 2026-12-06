@@ -14,10 +14,18 @@ export interface ScheduledEmail {
 }
 
 /**
+ * How late a scheduled email may still go out. Later than this, the moment it
+ * was written for has passed (a "3 days after you joined" note sent months
+ * later, after sending was switched off), so it is cancelled instead.
+ */
+export const MAX_SCHEDULED_EMAIL_LATENESS_MS = 2 * 24 * 60 * 60 * 1000;
+
+/**
  * Process scheduled emails that are due to be sent
  */
 export async function processScheduledEmails(): Promise<{
   processed: number;
+  expired: number;
   errors: Array<{ id: number; error: string }>;
 }> {
   const supabase = createAdminClient();
@@ -33,8 +41,19 @@ export async function processScheduledEmails(): Promise<{
 
     if (tableCheckError?.message.includes('Could not find the table')) {
       console.log('Scheduled emails table does not exist yet. Skipping processing.');
-      return { processed: 0, errors: [] };
+      return { processed: 0, expired: 0, errors: [] };
     }
+
+    const { count: expired, error: expireError } = await supabase
+      .from('scheduled_emails')
+      .update({ status: 'cancelled' }, { count: 'exact' })
+      .eq('status', 'pending')
+      .is('picked_at', null)
+      .lt('run_after', new Date(Date.now() - MAX_SCHEDULED_EMAIL_LATENESS_MS).toISOString());
+    if (expireError) {
+      throw new Error(`Failed to cancel overdue scheduled emails: ${expireError.message}`);
+    }
+
     // Get due scheduled emails that haven't been picked up yet
     const { data: scheduledEmails, error: fetchError } = await supabase
       .from('scheduled_emails')
@@ -51,7 +70,7 @@ export async function processScheduledEmails(): Promise<{
 
     if (!scheduledEmails || scheduledEmails.length === 0) {
       console.log('No scheduled emails to process');
-      return { processed: 0, errors: [] };
+      return { processed: 0, expired: expired ?? 0, errors: [] };
     }
 
     console.log(`Processing ${scheduledEmails.length} scheduled emails`);
@@ -98,7 +117,11 @@ export async function processScheduledEmails(): Promise<{
           userId: scheduledEmail.user_id,
           to: user.email,
           emailType: scheduledEmail.email_type as EmailType,
-          payload: scheduledEmail.payload as EmailPayload,
+          // The templates greet {{userName}}; signup schedules these with an empty payload.
+          payload: {
+            userName: user.first_name || 'there',
+            ...(scheduledEmail.payload as EmailPayload),
+          },
         });
         accepted = true;
 
@@ -138,7 +161,7 @@ export async function processScheduledEmails(): Promise<{
       }
     }
 
-    return { processed, errors };
+    return { processed, expired: expired ?? 0, errors };
   } catch (error) {
     console.error('Error in processScheduledEmails:', error);
     throw error;

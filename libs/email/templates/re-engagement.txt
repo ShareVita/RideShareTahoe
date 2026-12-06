@@ -9,7 +9,7 @@ Here's what's happening:
 
 Want to jump back in? The easiest way is to post a trip so travelers know you're heading up. That's how the adventure starts.
 
-Post a Trip Now: {{appUrl}}/post-ride
+Post a Trip Now: {{appUrl}}/rides/post
 
 See you on the road soon!
 
@@ -18,5 +18,5 @@ See you on the road soon!
 ---
 RideShareTahoe
 Community: {{appUrl}}/community
-Post a Trip: {{appUrl}}/post-ride
+Post a Trip: {{appUrl}}/rides/post
 Unsubscribe from promotional emails: {{unsubscribeUrl}}
