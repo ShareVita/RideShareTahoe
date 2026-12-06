@@ -177,6 +177,27 @@ describe('Email Service', () => {
       );
     });
 
+    it('fills a placed {{unsubscribeUrl}} instead of appending a second link', async () => {
+      process.env.EMAIL_UNSUBSCRIBE_SECRET = 'test-only-secret-with-at-least-32-characters';
+      mockSupabaseChain.single.mockResolvedValueOnce({
+        data: { marketing_unsubscribed_at: null },
+        error: null,
+      });
+      mockSupabaseChain.single.mockResolvedValueOnce({ data: mockEmailEvent, error: null });
+      mockedResendSendEmail.mockResolvedValue({ id: 'marketing-id' });
+      await sendEmail({
+        ...baseEmailParams,
+        userId: '11111111-1111-4111-8111-111111111111',
+        emailType: 'bulk_announcement',
+        subject: 'News',
+        html: '<a href="{{unsubscribeUrl}}">Unsubscribe</a>',
+        text: 'Unsubscribe: {{unsubscribeUrl}}',
+      });
+      const { html, text } = mockedResendSendEmail.mock.calls[0][0];
+      expect(html).toMatch(/^<a href="[^"]+\/unsubscribe\?token=11111111-[^"]+">Unsubscribe<\/a>$/);
+      expect(text).toMatch(/^Unsubscribe: \S+\/unsubscribe\?token=11111111-\S+$/);
+    });
+
     it('should send an email using a template', async () => {
       /**
        * Mock the database flow for a new email:
