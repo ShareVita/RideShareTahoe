@@ -210,6 +210,17 @@ describe('MessagesPage', () => {
         driver: { first_name: 'Test', last_name: 'User' },
         passenger: { first_name: 'Jane', last_name: 'Doe' },
       },
+      {
+        id: 'booking-2',
+        ride_id: 'ride-1',
+        driver_id: mockUser.id,
+        passenger_id: '00000000-0000-4000-8000-000000000003',
+        status: 'confirmed',
+        pickup_location: 'Truckee',
+        pickup_time: '2025-12-01T16:00:00Z',
+        driver: { first_name: 'Test', last_name: 'User' },
+        passenger: { first_name: 'Sam', last_name: 'Lee' },
+      },
     ];
 
     // Set up the authenticated user
@@ -249,6 +260,8 @@ describe('MessagesPage', () => {
       return { select: jest.fn(), update: jest.fn(() => createUpdateChain()) };
     });
 
+    // Phone width: requests must not hide behind a toggle.
+    window.innerWidth = 390;
     render(<MessagesPage />);
 
     await waitFor(() => {
@@ -287,12 +300,12 @@ describe('MessagesPage', () => {
       expect(within(mainContent).getByText('Hi!')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/1 request/)).toBeInTheDocument();
-    if (mainContent) {
-      expect(within(mainContent).getByText(/Jane Doe\s*•/i)).toBeInTheDocument();
-    }
-    expect(screen.getByText(/pending/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Approve/i })).toBeInTheDocument();
+    // Pickup shows in Tahoe time: 10:00 UTC is 2:00 AM Pacific, whatever the viewer's zone.
+    expect(screen.getByText(/Jane Doe\s*•\s*Wants a seat/)).toBeInTheDocument();
+    expect(screen.getByText(/Pickup: Downtown · Mon, Dec 1, 2:00\sAM PST/)).toBeInTheDocument();
+    // An approved rider stays listed, with nothing left to act on.
+    expect(screen.getByText(/Sam Lee\s*•\s*Confirmed/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Approve/i })).toHaveLength(1);
 
     // --- 3. Check Message Styling ---
     // Find *your* message

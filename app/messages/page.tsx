@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { validateUUID } from '@/libs/validation';
+import { TAHOE_TIME_ZONE } from '@/lib/dateFormat';
 
 import ReportModal from '@/components/ReportModal';
 import toast from 'react-hot-toast';
@@ -49,7 +50,7 @@ interface BookingRequest {
   ride_id: string;
   driver_id: string;
   passenger_id: string;
-  status: 'pending' | 'invited';
+  status: 'pending' | 'invited' | 'confirmed';
   pickup_location?: string | null;
   pickup_time?: string | null;
   driver?: Participant | null;
@@ -104,11 +105,6 @@ export default function MessagesPage() {
   const [bookingRequests, setBookingRequests] = useState<BookingRequest[]>([]);
   const [bookingRequestsLoading, setBookingRequestsLoading] = useState(false);
   const [bookingActionLoadingIds, setBookingActionLoadingIds] = useState<string[]>([]);
-  const [rideRequestsExpanded, setRideRequestsExpanded] = useState(true);
-  const requestCountLabel =
-    bookingRequests.length === 1 ? '1 request' : `${bookingRequests.length} requests`;
-  const rideRequestToggleLabel = rideRequestsExpanded ? 'Hide ride requests' : 'Show ride requests';
-  const rideRequestDetailsToggleText = `${rideRequestToggleLabel} (${requestCountLabel})`;
 
   const currentConversation = useMemo(() => {
     return conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
@@ -254,7 +250,8 @@ export default function MessagesPage() {
           passenger:profiles!trip_bookings_passenger_id_fkey(id, first_name, last_name)`
         )
         .or(filter)
-        .in('status', ['pending', 'invited']);
+        // Confirmed bookings stay listed so both people can see the request went through.
+        .in('status', ['pending', 'invited', 'confirmed']);
 
       if (currentConversation.ride?.id) {
         requestQuery = requestQuery.eq('ride_id', currentConversation.ride.id);
@@ -271,12 +268,12 @@ export default function MessagesPage() {
       setBookingRequests(
         Array.isArray(data)
           ? data
-              .filter((item) => item.status === 'pending' || item.status === 'invited')
+              .filter((item) => ['pending', 'invited', 'confirmed'].includes(item.status))
               .map<BookingRequest>((item) => {
                 const bookingIdFromRow = (item as { booking_id?: string | null }).booking_id;
                 return {
                   ...item,
-                  status: item.status === 'invited' ? 'invited' : 'pending',
+                  status: item.status as BookingRequest['status'],
                   booking_id: bookingIdFromRow ?? item.id ?? null,
                   driver: Array.isArray(item.driver)
                     ? (item.driver[0] ?? null)
@@ -302,13 +299,6 @@ export default function MessagesPage() {
     }
     loadConversations();
   }, [authLoading, loadConversations, user]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    setRideRequestsExpanded(window.innerWidth >= 768);
-  }, []);
 
   useEffect(() => {
     loadMessages();
@@ -606,19 +596,6 @@ export default function MessagesPage() {
                       <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400">
                         Ride requests
                       </h2>
-                      {bookingRequests.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setRideRequestsExpanded((prev) => !prev)}
-                          aria-pressed={rideRequestsExpanded}
-                          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/80 px-4 py-3 text-left text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-slate-700 dark:bg-slate-800/60 dark:text-blue-300 dark:hover:border-slate-600 dark:hover:bg-slate-800/60 dark:focus-visible:ring-offset-slate-900"
-                        >
-                          <span className="flex-1 pr-3">{rideRequestDetailsToggleText}</span>
-                          <span className="text-xs font-normal text-blue-600 dark:text-blue-200">
-                            {rideRequestsExpanded ? 'Collapse' : 'Expand'}
-                          </span>
-                        </button>
-                      )}
                     </div>
 
                     {bookingRequestsLoading && (
@@ -626,100 +603,101 @@ export default function MessagesPage() {
                         Loading ride requests…
                       </p>
                     )}
-                    {!bookingRequestsLoading &&
-                      bookingRequests.length > 0 &&
-                      rideRequestsExpanded && (
-                        <div className="space-y-3">
-                          {bookingRequests.map((request) => {
-                            const bookingId = request.id ?? request.booking_id;
-                            const isUserDriver = request.driver_id === user?.id;
-                            const canAct = isUserDriver
-                              ? request.status === 'pending'
-                              : request.status === 'invited';
-                            const canCancelRequest = !isUserDriver && request.status === 'pending';
-                            const otherPersonName = isUserDriver
-                              ? `${request.passenger?.first_name ?? 'Passenger'} ${request.passenger?.last_name ?? ''}`.trim()
-                              : `${request.driver?.first_name ?? 'Driver'} ${request.driver?.last_name ?? ''}`.trim();
-                            const pickupTime = request.pickup_time
-                              ? new Date(request.pickup_time).toLocaleTimeString([], {
-                                  hour: 'numeric',
-                                  minute: '2-digit',
-                                })
-                              : 'TBD';
-                            const actionInProgress = bookingId
-                              ? bookingActionLoadingIds.includes(bookingId)
-                              : false;
+                    {!bookingRequestsLoading && bookingRequests.length > 0 && (
+                      <div className="space-y-3">
+                        {bookingRequests.map((request) => {
+                          const bookingId = request.id ?? request.booking_id;
+                          const isUserDriver = request.driver_id === user?.id;
+                          const canAct = isUserDriver
+                            ? request.status === 'pending'
+                            : request.status === 'invited';
+                          const canCancelRequest = !isUserDriver && request.status === 'pending';
+                          const otherPersonName = isUserDriver
+                            ? `${request.passenger?.first_name ?? 'Passenger'} ${request.passenger?.last_name ?? ''}`.trim()
+                            : `${request.driver?.first_name ?? 'Driver'} ${request.driver?.last_name ?? ''}`.trim();
+                          // Pickups are Tahoe-local, whatever the viewer's time zone.
+                          const pickupTime = request.pickup_time
+                            ? new Date(request.pickup_time).toLocaleString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                                timeZone: TAHOE_TIME_ZONE,
+                                timeZoneName: 'short',
+                              })
+                            : 'Time TBD';
+                          const statusLabel = {
+                            pending: isUserDriver ? 'Wants a seat' : 'Waiting for the driver',
+                            invited: isUserDriver ? 'Invited' : 'Invited you',
+                            confirmed: 'Confirmed',
+                          }[request.status];
+                          const actionInProgress = bookingId
+                            ? bookingActionLoadingIds.includes(bookingId)
+                            : false;
 
-                            return (
-                              <div
-                                key={
-                                  bookingId ??
-                                  request.ride_id ??
-                                  `${request.driver_id}-${request.passenger_id}`
-                                }
-                                className="w-fit max-w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 p-4 shadow-sm"
-                              >
-                                <div className="flex items-center">
-                                  <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                                    {otherPersonName || 'Passenger'} •{' '}
-                                    {request.status === 'pending' ? 'Pending' : 'Invited'}
-                                  </p>
-                                </div>
-                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                  Pickup: {request.pickup_location ?? 'TBD'} at {pickupTime}
+                          return (
+                            <div
+                              key={
+                                bookingId ??
+                                request.ride_id ??
+                                `${request.driver_id}-${request.passenger_id}`
+                              }
+                              className="w-fit max-w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 p-4 shadow-sm"
+                            >
+                              <div className="flex items-center">
+                                <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                  {otherPersonName || 'Passenger'} • {statusLabel}
                                 </p>
-                                {canAct && bookingId && (
-                                  <div className="mt-3 flex gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBookingAction(bookingId, 'approve')}
-                                      disabled={actionInProgress}
-                                      className="flex-1 rounded-2xl border border-blue-400 bg-blue-50 px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 transition disabled:opacity-70"
-                                    >
-                                      Approve
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBookingAction(bookingId, 'deny')}
-                                      disabled={actionInProgress}
-                                      className="flex-1 rounded-2xl border border-red-400 bg-red-50 px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-600 transition disabled:opacity-70"
-                                    >
-                                      Deny
-                                    </button>
-                                  </div>
-                                )}
-                                {canCancelRequest && bookingId && (
-                                  <div className="mt-3">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleBookingAction(bookingId, 'cancel')}
-                                      disabled={actionInProgress}
-                                      className="w-full rounded-2xl border border-gray-300 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-600 transition disabled:opacity-70"
-                                    >
-                                      Cancel request
-                                    </button>
-                                  </div>
-                                )}
-                                {!bookingId && (
-                                  <p className="mt-2 text-xs text-red-600">
-                                    Booking ID missing for this request.
-                                  </p>
-                                )}
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    {!bookingRequestsLoading &&
-                      bookingRequests.length > 0 &&
-                      !rideRequestsExpanded && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          Ride requests are hidden.
-                        </p>
-                      )}
+                              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                                Pickup: {request.pickup_location ?? 'TBD'} · {pickupTime}
+                              </p>
+                              {canAct && bookingId && (
+                                <div className="mt-3 flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleBookingAction(bookingId, 'approve')}
+                                    disabled={actionInProgress}
+                                    className="flex-1 rounded-2xl border border-blue-400 bg-blue-50 min-h-11 px-3 py-2 text-sm font-semibold text-blue-600 transition disabled:opacity-70"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleBookingAction(bookingId, 'deny')}
+                                    disabled={actionInProgress}
+                                    className="flex-1 rounded-2xl border border-red-400 bg-red-50 min-h-11 px-3 py-2 text-sm font-semibold text-red-600 transition disabled:opacity-70"
+                                  >
+                                    Deny
+                                  </button>
+                                </div>
+                              )}
+                              {canCancelRequest && bookingId && (
+                                <div className="mt-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleBookingAction(bookingId, 'cancel')}
+                                    disabled={actionInProgress}
+                                    className="min-h-11 w-full rounded-2xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600 transition disabled:opacity-70"
+                                  >
+                                    Cancel request
+                                  </button>
+                                </div>
+                              )}
+                              {!bookingId && (
+                                <p className="mt-2 text-xs text-red-600">
+                                  Booking ID missing for this request.
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     {!bookingRequestsLoading && bookingRequests.length === 0 && (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        No pending ride requests.
+                        No ride requests yet.
                       </p>
                     )}
                   </div>
