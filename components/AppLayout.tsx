@@ -67,9 +67,10 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Show appropriate header based on authentication status */}
       {!isAuthPage && (user ? <LoggedInNav /> : <Header transparent={pathname === '/'} />)}
 
-      {/* Main content */}
+      {/* Main content. Pad for the fixed header only where one renders below it:
+          not on the home page (its header overlays the hero) or the login page (no header). */}
       <main
-        className={`flex-1 w-full bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 ${pathname === '/' ? '' : 'pt-16'}`}
+        className={`flex-1 w-full bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 ${pathname === '/' || isAuthPage ? '' : 'pt-16'}`}
       >
         {/* Show review banner for logged-in users */}
         {mounted && user && !isAuthPage && (
