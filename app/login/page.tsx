@@ -114,7 +114,7 @@ function LoginContent() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 transition-colors duration-300">
+    <div className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 transition-colors duration-300">
       <div className="pointer-events-none absolute inset-0 opacity-60">
         <div className="absolute left-1/2 top-0 h-96 w-96 -translate-x-1/2 rounded-full bg-cyan-500/20 dark:bg-cyan-500 blur-3xl" />
         <div className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-emerald-500/20 dark:bg-emerald-500/70 blur-3xl" />
@@ -171,13 +171,10 @@ function LoginContent() {
                 Continue with Google
               </button>
 
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200 dark:border-white/10" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase tracking-[0.4em] text-slate-400">
-                  or
-                </div>
+              <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+                <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+                or
+                <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
               </div>
 
               <form className="space-y-3" onSubmit={(e) => handleSignup(e, { type: 'magic_link' })}>
@@ -215,7 +212,7 @@ function LoginContent() {
 
             <Link
               href="/"
-              className="mt-6 inline-flex items-center text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400 transition hover:text-slate-900 dark:hover:text-white"
+              className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:text-slate-900 dark:hover:text-white"
             >
               ← Back to homepage
             </Link>
@@ -228,7 +225,7 @@ function LoginContent() {
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
