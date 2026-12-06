@@ -100,6 +100,11 @@ export default function MessagesPage() {
   const [sendError, setSendError] = useState<string | null>(null);
   const messageScrollRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
+  const conversationListRef = useRef<HTMLElement>(null);
+  const conversationPanelRef = useRef<HTMLElement>(null);
+  // Set when the member chose the conversation, by tapping it or through an
+  // email link, rather than the page opening the most recent one on its own.
+  const revealConversation = useRef(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [bookingRequests, setBookingRequests] = useState<BookingRequest[]>([]);
@@ -169,6 +174,7 @@ export default function MessagesPage() {
       // thread when it belongs to this member, otherwise the most recent one.
       const linkedId = new URLSearchParams(window.location.search).get('conversation');
       const linked = safeData.find((conversation) => conversation.id === linkedId);
+      if (linked) revealConversation.current = true;
       setSelectedConversationId((previous) => previous ?? linked?.id ?? safeData[0]?.id ?? null);
     } catch (error) {
       console.error('Unable to load conversations', error);
@@ -307,6 +313,16 @@ export default function MessagesPage() {
   useEffect(() => {
     followLatest.current = true;
     setSendError(null);
+  }, [selectedConversationId]);
+
+  useEffect(() => {
+    const list = conversationListRef.current;
+    const panel = conversationPanelRef.current;
+    if (!revealConversation.current || !list || !panel) return;
+    revealConversation.current = false;
+    // On phones the chat sits below the list, often off screen; bring it up so
+    // the messages and any seat request show. Side by side, it's already in view.
+    if (panel.offsetTop > list.offsetTop) panel.scrollIntoView({ block: 'start' });
   }, [selectedConversationId]);
 
   useEffect(() => {
@@ -489,7 +505,10 @@ export default function MessagesPage() {
   return (
     <div className="min-h-screen w-full bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-300">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
-        <aside className="w-full space-y-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 p-5 shadow-xl lg:w-80 border border-white/20 dark:border-slate-800">
+        <aside
+          ref={conversationListRef}
+          className="w-full space-y-4 rounded-3xl bg-white/80 dark:bg-slate-900/80 p-5 shadow-xl lg:w-80 border border-white/20 dark:border-slate-800"
+        >
           <header>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Conversations</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -522,7 +541,10 @@ export default function MessagesPage() {
                     key={conversation.id}
                     type="button"
                     disabled={isSending}
-                    onClick={() => setSelectedConversationId(conversation.id)}
+                    onClick={() => {
+                      revealConversation.current = true;
+                      setSelectedConversationId(conversation.id);
+                    }}
                     className={`text-left rounded-2xl border px-4 py-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
                     ${
                       conversation.id === selectedConversationId
@@ -549,7 +571,11 @@ export default function MessagesPage() {
           </div>
         </aside>
 
-        <section className="min-w-0 flex-1 space-y-6 rounded-3xl bg-white/80 dark:bg-slate-900/80 p-6 shadow-xl border border-white/20 dark:border-slate-800">
+        <section
+          ref={conversationPanelRef}
+          // Lands below the fixed site header.
+          className="min-w-0 flex-1 scroll-mt-20 space-y-6 rounded-3xl bg-white/80 dark:bg-slate-900/80 p-6 shadow-xl border border-white/20 dark:border-slate-800"
+        >
           {currentConversation ? (
             <>
               <header className="flex flex-col gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
