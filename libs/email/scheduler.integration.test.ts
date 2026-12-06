@@ -77,5 +77,5 @@ it('cancels emails that are days overdue instead of sending them, and greets the
     .map(([options]) => options)
     .filter((options) => options.to === email);
   expect(sentToUser).toHaveLength(1);
-  expect(sentToUser[0].html).toContain('Hey Riley!');
+  expect(sentToUser[0].html).toContain('Hi Riley,');
 });

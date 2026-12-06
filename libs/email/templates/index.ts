@@ -34,7 +34,7 @@ const TEMPLATE_REGISTRY = {
   nurture_day3: {
     html: 'follow-up-3days.html',
     text: 'follow-up-3days.txt',
-    subject: () => `Ready to hit the road? 🏔️`,
+    subject: () => `Ready for your first ride to Tahoe?`,
   },
   meeting_reminder: {
     html: 'meeting-reminder-1day.html',
@@ -86,7 +86,7 @@ const TEMPLATE_REGISTRY = {
   community_growth_day30: {
     html: 'community-growth-30days.html',
     text: 'community-growth-30days.txt',
-    subject: () => `One month with RideShareTahoe — help us grow!`,
+    subject: () => `A month on RideShareTahoe`,
   },
 };
 
