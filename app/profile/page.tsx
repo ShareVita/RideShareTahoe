@@ -217,9 +217,7 @@ export default function ProfilePage() {
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
         <header className="flex items-center justify-between">
           <div>
-            <p className="text-sm uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
-              Your Profile
-            </p>
+            <p className="text-sm font-medium text-blue-600 dark:text-blue-400">Your Profile</p>
             <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mt-1">
               {profileName}
               {profilePronouns && ` (${profilePronouns})`}

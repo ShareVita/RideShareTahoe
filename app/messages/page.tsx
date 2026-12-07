@@ -574,7 +574,7 @@ export default function MessagesPage() {
                       {conversation.ride?.title ||
                         (conversation.ride
                           ? `${conversation.ride.start_location} to ${conversation.ride.end_location}`
-                          : 'Community chat')}
+                          : 'Direct message')}
                     </p>
                   </button>
                 );
@@ -593,7 +593,7 @@ export default function MessagesPage() {
               <header className="flex flex-col gap-4 border-b border-gray-100 dark:border-slate-800 pb-4">
                 <div className="flex justify-between items-start gap-4">
                   <div className="space-y-3">
-                    <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-600 dark:text-blue-400">
+                    <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
                       Conversation
                     </p>
                     <div className="space-y-1">
@@ -604,23 +604,23 @@ export default function MessagesPage() {
                         {currentConversation.ride?.title ||
                           (currentConversation.ride
                             ? `${currentConversation.ride.start_location} to ${currentConversation.ride.end_location}`
-                            : 'Closed-loop message thread')}
+                            : 'Direct message')}
                       </p>
                     </div>
                   </div>
                   {otherParticipant && (
-                    <div className="flex flex-col items-end gap-2">
+                    <div className="flex shrink-0 flex-col items-end">
                       <a
                         href={`/profile/${otherParticipant.id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                        className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
                       >
                         View Profile
                       </a>
                       <button
                         onClick={() => setIsReportModalOpen(true)}
-                        className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:underline"
+                        className="inline-flex min-h-11 items-center text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:underline"
                       >
                         Report
                       </button>
@@ -628,118 +628,121 @@ export default function MessagesPage() {
                   )}
                 </div>
 
-                <div className="space-y-2 pb-4 w-full">
-                  <div className="space-y-2 w-full">
-                    <div className="flex flex-col gap-2 w-full">
-                      <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400">
-                        Ride requests
-                      </h2>
-                    </div>
-
-                    {bookingRequestsLoading && (
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Loading ride requests…
-                      </p>
-                    )}
-                    {!bookingRequestsLoading && bookingRequests.length > 0 && (
-                      <div className="space-y-3">
-                        {bookingRequests.map((request) => {
-                          const bookingId = request.id ?? request.booking_id;
-                          const isUserDriver = request.driver_id === user?.id;
-                          const canAct = isUserDriver
-                            ? request.status === 'pending'
-                            : request.status === 'invited';
-                          const canCancelRequest = !isUserDriver && request.status === 'pending';
-                          const otherPersonName = isUserDriver
-                            ? `${request.passenger?.first_name ?? 'Passenger'} ${request.passenger?.last_name ?? ''}`.trim()
-                            : `${request.driver?.first_name ?? 'Driver'} ${request.driver?.last_name ?? ''}`.trim();
-                          // Pickups are Tahoe-local, whatever the viewer's time zone.
-                          const pickupTime = request.pickup_time
-                            ? new Date(request.pickup_time).toLocaleString('en-US', {
-                                weekday: 'short',
-                                month: 'short',
-                                day: 'numeric',
-                                hour: 'numeric',
-                                minute: '2-digit',
-                                timeZone: TAHOE_TIME_ZONE,
-                                timeZoneName: 'short',
-                              })
-                            : 'Time TBD';
-                          const statusLabel = {
-                            pending: isUserDriver ? 'Wants a seat' : 'Waiting for the driver',
-                            invited: isUserDriver ? 'Invited' : 'Invited you',
-                            confirmed: 'Confirmed',
-                          }[request.status];
-                          const actionInProgress = bookingId
-                            ? bookingActionLoadingIds.includes(bookingId)
-                            : false;
-
-                          return (
-                            <div
-                              key={
-                                bookingId ??
-                                request.ride_id ??
-                                `${request.driver_id}-${request.passenger_id}`
-                              }
-                              className="w-fit max-w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 p-4 shadow-sm"
-                            >
-                              <div className="flex items-center">
-                                <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                                  {otherPersonName || 'Passenger'} • {statusLabel}
-                                </p>
-                              </div>
-                              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                                Pickup: {request.pickup_location ?? 'TBD'} · {pickupTime}
-                              </p>
-                              {canAct && bookingId && (
-                                <div className="mt-3 flex gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleBookingAction(bookingId, 'approve')}
-                                    disabled={actionInProgress}
-                                    className="flex-1 rounded-2xl border border-blue-400 bg-blue-50 min-h-11 px-3 py-2 text-sm font-semibold text-blue-600 transition disabled:opacity-70"
-                                  >
-                                    Approve
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleBookingAction(bookingId, 'deny')}
-                                    disabled={actionInProgress}
-                                    className="flex-1 rounded-2xl border border-red-400 bg-red-50 min-h-11 px-3 py-2 text-sm font-semibold text-red-600 transition disabled:opacity-70"
-                                  >
-                                    Deny
-                                  </button>
-                                </div>
-                              )}
-                              {canCancelRequest && bookingId && (
-                                <div className="mt-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleBookingAction(bookingId, 'cancel')}
-                                    disabled={actionInProgress}
-                                    className="min-h-11 w-full rounded-2xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600 transition disabled:opacity-70"
-                                  >
-                                    Cancel request
-                                  </button>
-                                </div>
-                              )}
-                              {!bookingId && (
-                                <p className="mt-2 text-xs text-red-600">
-                                  Booking ID missing for this request.
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
+                {/* Requests belong to a ride. A direct message only shows the block if one exists. */}
+                {(currentConversation.ride || bookingRequests.length > 0) && (
+                  <div className="space-y-2 pb-4 w-full">
+                    <div className="space-y-2 w-full">
+                      <div className="flex flex-col gap-2 w-full">
+                        <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400">
+                          Ride requests
+                        </h2>
                       </div>
-                    )}
-                    {!bookingRequestsLoading && bookingRequests.length === 0 && (
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        No ride requests yet.
-                      </p>
-                    )}
+
+                      {bookingRequestsLoading && (
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          Loading ride requests…
+                        </p>
+                      )}
+                      {!bookingRequestsLoading && bookingRequests.length > 0 && (
+                        <div className="space-y-3">
+                          {bookingRequests.map((request) => {
+                            const bookingId = request.id ?? request.booking_id;
+                            const isUserDriver = request.driver_id === user?.id;
+                            const canAct = isUserDriver
+                              ? request.status === 'pending'
+                              : request.status === 'invited';
+                            const canCancelRequest = !isUserDriver && request.status === 'pending';
+                            const otherPersonName = isUserDriver
+                              ? `${request.passenger?.first_name ?? 'Passenger'} ${request.passenger?.last_name ?? ''}`.trim()
+                              : `${request.driver?.first_name ?? 'Driver'} ${request.driver?.last_name ?? ''}`.trim();
+                            // Pickups are Tahoe-local, whatever the viewer's time zone.
+                            const pickupTime = request.pickup_time
+                              ? new Date(request.pickup_time).toLocaleString('en-US', {
+                                  weekday: 'short',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                  timeZone: TAHOE_TIME_ZONE,
+                                  timeZoneName: 'short',
+                                })
+                              : 'Time TBD';
+                            const statusLabel = {
+                              pending: isUserDriver ? 'Wants a seat' : 'Waiting for the driver',
+                              invited: isUserDriver ? 'Invited' : 'Invited you',
+                              confirmed: 'Confirmed',
+                            }[request.status];
+                            const actionInProgress = bookingId
+                              ? bookingActionLoadingIds.includes(bookingId)
+                              : false;
+
+                            return (
+                              <div
+                                key={
+                                  bookingId ??
+                                  request.ride_id ??
+                                  `${request.driver_id}-${request.passenger_id}`
+                                }
+                                className="w-fit max-w-full rounded-2xl border border-gray-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 p-4 shadow-sm"
+                              >
+                                <div className="flex items-center">
+                                  <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                    {otherPersonName || 'Passenger'} • {statusLabel}
+                                  </p>
+                                </div>
+                                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                                  Pickup: {request.pickup_location ?? 'TBD'} · {pickupTime}
+                                </p>
+                                {canAct && bookingId && (
+                                  <div className="mt-3 flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBookingAction(bookingId, 'approve')}
+                                      disabled={actionInProgress}
+                                      className="flex-1 rounded-2xl border border-blue-400 bg-blue-50 min-h-11 px-3 py-2 text-sm font-semibold text-blue-600 transition disabled:opacity-70"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBookingAction(bookingId, 'deny')}
+                                      disabled={actionInProgress}
+                                      className="flex-1 rounded-2xl border border-red-400 bg-red-50 min-h-11 px-3 py-2 text-sm font-semibold text-red-600 transition disabled:opacity-70"
+                                    >
+                                      Deny
+                                    </button>
+                                  </div>
+                                )}
+                                {canCancelRequest && bookingId && (
+                                  <div className="mt-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBookingAction(bookingId, 'cancel')}
+                                      disabled={actionInProgress}
+                                      className="min-h-11 w-full rounded-2xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600 transition disabled:opacity-70"
+                                    >
+                                      Cancel request
+                                    </button>
+                                  </div>
+                                )}
+                                {!bookingId && (
+                                  <p className="mt-2 text-xs text-red-600">
+                                    Booking ID missing for this request.
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {!bookingRequestsLoading && bookingRequests.length === 0 && (
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          No ride requests yet.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </header>
 
               <div className="flex flex-col gap-4" aria-live="polite">
