@@ -246,6 +246,11 @@ describe('LoggedInNav', () => {
     for (const badge of badges) {
       expect(badge).toHaveTextContent('5');
     }
+    // On phones Messages is inside the closed menu, so the menu button carries the signal.
+    expect(screen.getByTestId('menu-unread-dot')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open main menu, 5 unread messages' })
+    ).toBeInTheDocument();
   });
 
   test('displays 99+ when unread messages exceed 99', () => {
@@ -264,5 +269,7 @@ describe('LoggedInNav', () => {
   test('hides the badge when there are no unread messages', () => {
     renderWithProviders(<LoggedInNav />);
     expect(screen.queryByTestId('messages-unread-badge')).toBeNull();
+    expect(screen.queryByTestId('menu-unread-dot')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open main menu' })).toBeInTheDocument();
   });
 });

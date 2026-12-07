@@ -124,12 +124,24 @@ const LoggedInNav = () => {
         <div className="flex xl:hidden">
           <button
             type="button"
-            className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-slate-300 hover:text-white"
+            className="relative -m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-slate-300 hover:text-white"
             onClick={() => setIsOpen(true)}
             aria-expanded={isOpen}
             aria-controls="authenticated-mobile-menu"
           >
-            <span className="sr-only">Open main menu</span>
+            <span className="sr-only">
+              Open main menu
+              {hasUnreadMessages &&
+                `, ${unreadCount} unread ${unreadCount === 1 ? 'message' : 'messages'}`}
+            </span>
+            {/* Messages sits inside this menu on phones, so flag unread ones on the button. */}
+            {hasUnreadMessages && (
+              <span
+                aria-hidden="true"
+                data-testid="menu-unread-dot"
+                className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-slate-950"
+              />
+            )}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"

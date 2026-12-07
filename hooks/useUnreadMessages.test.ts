@@ -120,7 +120,9 @@ describe('useUnreadMessages', () => {
     renderHook(() => useUnreadMessages());
 
     await waitFor(() => {
-      expect(mockSupabase.channel).toHaveBeenCalledWith('unread-messages-count');
+      expect(mockSupabase.channel).toHaveBeenCalledWith(
+        expect.stringMatching(/^unread-messages-count-/)
+      );
     });
   });
 });
