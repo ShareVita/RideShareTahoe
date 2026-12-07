@@ -91,7 +91,7 @@ export default async function FindRidePage() {
 
             <Link
               href="/how-to-use"
-              className="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-4 font-medium"
+              className="inline-flex min-h-11 items-center text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-4 font-medium"
             >
               How it works
             </Link>

@@ -53,7 +53,7 @@ export function RidePostActions({
         <>
           <Link
             href={`/rides/edit/${post.id}`}
-            className="bg-gray-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-700 transition-colors text-center flex-1 flex items-center justify-center"
+            className="bg-gray-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-700 transition-colors text-center flex-1 flex items-center justify-center"
           >
             Edit
           </Link>
@@ -61,7 +61,7 @@ export function RidePostActions({
             <button
               onClick={() => onDelete(post.id)}
               disabled={deleting}
-              className={`bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-red-700 transition-colors flex-1 ${
+              className={`bg-red-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-red-700 transition-colors flex-1 ${
                 deleting ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >
@@ -75,7 +75,7 @@ export function RidePostActions({
           {post.owner && (
             <button
               onClick={() => post.owner && onMessage(post.owner, post)}
-              className="bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-1"
+              className="bg-blue-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-1"
             >
               Message
             </button>
@@ -83,7 +83,7 @@ export function RidePostActions({
           {/* Conversion action: Request, or the rider's request once sent */}
           {bookingStatus && BOOKING_STATUS_LABELS[bookingStatus] ? (
             <p
-              className={`px-4 py-2.5 rounded-lg text-sm font-medium flex-1 flex items-center justify-center border ${BOOKING_STATUS_LABELS[bookingStatus].styles}`}
+              className={`min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium flex-1 flex items-center justify-center border ${BOOKING_STATUS_LABELS[bookingStatus].styles}`}
             >
               {BOOKING_STATUS_LABELS[bookingStatus].label}
             </p>
@@ -91,7 +91,7 @@ export function RidePostActions({
             showBookingButton && (
               <button
                 onClick={onOpenBooking}
-                className="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex-1"
+                className="bg-green-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex-1"
               >
                 Request
               </button>
@@ -101,7 +101,7 @@ export function RidePostActions({
           {post.owner && (
             <Link
               href={`/profile/${post.owner.id}`}
-              className="border-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 bg-transparent px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-center flex-1 flex items-center justify-center"
+              className="border-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 bg-transparent min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-center flex-1 flex items-center justify-center"
             >
               View Profile
             </Link>

@@ -75,13 +75,13 @@ export default function ProfileCard({ profile, onMessage }: ProfileCardProps) {
       <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
         <Link
           href={`/profile/${id}`}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm text-center"
+          className="inline-flex min-h-11 items-center justify-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm text-center"
         >
           View Profile
         </Link>
         <button
           onClick={() => onMessage(profile)}
-          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
+          className="min-h-11 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
         >
           Message
         </button>
