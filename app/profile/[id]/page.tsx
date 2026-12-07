@@ -272,38 +272,46 @@ export default function PublicProfilePage() {
                 </p>
               )}
               {currentUser.id !== profile.id && !profile.deleted_at && (
-                <>
+                <div className="mt-2 flex flex-col items-center gap-1 sm:items-start">
                   {/* Only show Message button if not blocked */}
                   {!isUserBlocked && (
                     <button
                       onClick={() => setIsMessageModalOpen(true)}
-                      className="ml-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                      className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-6 font-medium text-white hover:bg-blue-700 transition-colors"
                     >
                       💬 Message
                     </button>
                   )}
-                  <button
-                    onClick={() => setIsBlockModalOpen(true)}
-                    disabled={checkingBlockStatus}
-                    className={`ml-2 px-6 py-2 rounded-lg transition-colors disabled:opacity-50 ${
-                      isUserBlocked
-                        ? 'bg-green-600 text-white hover:bg-green-700'
-                        : 'bg-amber-600 text-white hover:bg-amber-700'
-                    }`}
-                  >
-                    {isUserBlocked ? '🔓 Unblock' : '🚫 Block'}
-                  </button>
-                  {/* Only show Report button if not blocked */}
-                  {!isUserBlocked && (
+                  {/* Safety actions stay one tap away but quieter than Message. */}
+                  <div className="flex items-center text-sm">
                     <button
-                      onClick={() => setIsReportModalOpen(true)}
-                      className="ml-2 text-red-600 hover:text-red-700 font-medium text-sm transition-colors"
-                      title="Report User"
+                      onClick={() => setIsBlockModalOpen(true)}
+                      disabled={checkingBlockStatus}
+                      className={`min-h-11 rounded-lg font-medium transition-colors disabled:opacity-50 ${
+                        isUserBlocked
+                          ? 'border border-gray-300 dark:border-gray-600 px-5 text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700'
+                          : 'px-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                      }`}
                     >
-                      ⚠️ Report
+                      {isUserBlocked ? 'Unblock' : 'Block'}
                     </button>
-                  )}
-                </>
+                    {/* Only show Report button if not blocked */}
+                    {!isUserBlocked && (
+                      <>
+                        <span aria-hidden="true" className="text-gray-300 dark:text-gray-600">
+                          ·
+                        </span>
+                        <button
+                          onClick={() => setIsReportModalOpen(true)}
+                          className="min-h-11 rounded-lg px-3 font-medium text-gray-600 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 transition-colors"
+                          title="Report User"
+                        >
+                          Report
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
               )}
 
               {currentUser.id === profile.id && (
