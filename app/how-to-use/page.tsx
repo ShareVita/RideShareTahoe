@@ -344,9 +344,9 @@ export default function HowToUsePage() {
                       <ul className="list-disc list-inside space-y-1">
                         <li>About 400 miles round trip at 22 mpg is roughly 18 gallons of gas.</li>
                         <li>
-                          At $5 a gallon that is about $90 in gas, plus the $8.50 Bay Bridge toll.
+                          At $5 a gallon that is about $90 in gas, plus the $9 Bay Bridge toll.
                         </li>
-                        <li>Total trip cost about $98, split four ways including the driver.</li>
+                        <li>Total trip cost about $99, split four ways including the driver.</li>
                         <li>
                           A fair ask is about $25 per passenger. Post that as your cost share.
                         </li>

@@ -123,12 +123,12 @@ export default function TahoeTransportation() {
             <TransportCard
               name="Tahoe Convoy"
               href="https://www.tahoeconvoy.com/"
-              description="Weekend shuttle service from San Francisco to North Lake Tahoe. Great for ski weekends."
+              description="Friday-to-Sunday weekend shuttle from San Francisco to North Lake Tahoe. It paused last season and says it will return for 2026-27, so check for dates before you plan around it."
             />
             <TransportCard
               name="Sports Basement Ski Bus"
-              href="https://shop.sportsbasement.com/pages/ski-bus"
-              description="Seasonal ski bus trips from the Bay Area to Tahoe resorts. Packages often include lift tickets."
+              href="https://www.sportsbasement.com/pages/sports-basement-ski-bus"
+              description="Day-trip ski buses from Bay Area Sports Basement stores to Palisades, Northstar, Kirkwood, Sierra-at-Tahoe and Sugar Bowl."
             />
             <TransportCard
               name="Amtrak (train to Truckee)"
