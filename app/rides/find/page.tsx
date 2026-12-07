@@ -11,6 +11,7 @@ import {
 import PublicRideList from '@/components/rides/PublicRideList';
 import PublicRideFilters from '@/components/rides/PublicRideFilters';
 import { matchesPublicRideFilters, parsePublicRideFilters } from '@/libs/rides/publicRideFilters';
+import { primaryButton } from '@/components/ui/buttonStyles';
 
 export const metadata: Metadata = getSEOTags({
   title: 'Find a Ride to Tahoe | RideShareTahoe',
@@ -92,10 +93,7 @@ export default async function FindRidePage({
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/rides/post"
-              className="bg-slate-950 text-white dark:bg-white dark:text-slate-950 rounded-2xl px-10 py-3 font-semibold shadow-2xl transition hover:scale-[1.02] inline-flex items-center justify-center"
-            >
+            <Link href="/rides/post" className={primaryButton}>
               Post a Ride
             </Link>
 

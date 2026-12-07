@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import LEGAL from '@/lib/legal';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 const faqData = [
   // General Questions
@@ -250,16 +251,10 @@ export default function FAQPage() {
             Can&apos;t find what you&apos;re looking for? Our community team is here to help!
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="mailto:support@ridesharetahoe.com"
-              className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-            >
+            <a href="mailto:support@ridesharetahoe.com" className={primaryButton}>
               Email Support
             </a>
-            <Link
-              href="/safety"
-              className="border-2 border-blue-600 text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
-            >
+            <Link href="/safety" className={secondaryButton}>
               Safety Guidelines
             </Link>
           </div>

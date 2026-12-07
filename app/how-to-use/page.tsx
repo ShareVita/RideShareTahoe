@@ -7,6 +7,7 @@ import MobileToc from '@/components/HowTo/MobileToc';
 import SectionHeading from '@/components/HowTo/SectionHeading';
 import Callout from '@/components/HowTo/Callout';
 import SafetyChecklist from '@/components/HowTo/SafetyChecklist';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 export const metadata: Metadata = pageMetadata;
 
@@ -37,8 +38,8 @@ export default function HowToUsePage() {
             <main role="main" className="lg:col-span-3 space-y-12">
               {/* Header */}
               <div className="text-center">
-                <h1 className="text-4xl md:text-5xl font-bold bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
-                  🚗 How to Use RideShareTahoe
+                <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
+                  How to Use RideShareTahoe
                 </h1>
                 <p className="text-xl text-gray-700 max-w-3xl mx-auto">
                   Your complete guide to connecting with drivers and passengers for trips between
@@ -500,17 +501,11 @@ export default function HowToUsePage() {
               <div className="text-center py-8">
                 <p className="text-gray-600 mb-4">Ready to hit the road?</p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Link
-                    href="/rides/find"
-                    className="bg-linear-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200 font-medium"
-                  >
-                    Find a Ride →
+                  <Link href="/rides/find" className={primaryButton}>
+                    Find a Ride
                   </Link>
-                  <Link
-                    href="/rides/post"
-                    className="bg-linear-to-r from-green-600 to-blue-600 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-blue-700 transition-all duration-200 font-medium"
-                  >
-                    Post a Ride →
+                  <Link href="/rides/post" className={secondaryButton}>
+                    Post a Ride
                   </Link>
                 </div>
               </div>

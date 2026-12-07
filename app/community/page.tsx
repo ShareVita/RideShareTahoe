@@ -72,8 +72,8 @@ export default function CommunityPage() {
           <div className="mb-6 sm:mb-8">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center">
               <div>
-                <h1 className="text-2xl sm:text-4xl font-bold bg-linear-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent mb-2">
-                  🚗 Community Rides
+                <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-2">
+                  Community Rides
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">
                   Find a ride or offer one to your neighbors

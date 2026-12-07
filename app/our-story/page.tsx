@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSEOTags } from '@/libs/seo';
 import LEGAL from '@/lib/legal';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 export const metadata = getSEOTags({
   title: 'About RideShareTahoe: Our Mission and Story',
@@ -245,24 +246,18 @@ export default function OurStoryPage() {
         </section>
 
         {/* CTA Section */}
-        <section className="bg-linear-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg p-8 md:p-12 text-center text-white">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-white">
+        <section className="rounded-3xl border border-slate-200 bg-slate-50 p-8 md:p-12 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-slate-900">
             Ready to Join Our Community?
           </h2>
-          <p className="text-xl mb-8 text-blue-100">
+          <p className="text-xl mb-8 text-slate-600">
             Share a ride, make a friend, and hit the road.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/login"
-              className="bg-white text-blue-600 hover:bg-gray-100 px-8 py-4 rounded-xl text-xl font-bold transition-all transform hover:scale-105 shadow-lg"
-            >
+            <Link href="/login" className={primaryButton}>
               Get Started
             </Link>
-            <Link
-              href="/rides/find"
-              className="bg-indigo-500 hover:bg-indigo-400 text-white px-8 py-4 rounded-xl text-xl font-bold transition-all transform hover:scale-105 shadow-lg"
-            >
+            <Link href="/rides/find" className={secondaryButton}>
               Browse Rides
             </Link>
           </div>

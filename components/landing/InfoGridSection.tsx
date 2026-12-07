@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { primaryButton } from '@/components/ui/buttonStyles';
 
 interface InfoGridItem {
   /** Icon or emoji that visually represents the card. */
@@ -83,13 +84,7 @@ export default function InfoGridSection({
 
         {cta ? (
           <div className="text-center pt-4">
-            <Link
-              href={cta.href}
-              className={
-                ctaClassName ??
-                'bg-slate-900 text-white rounded-2xl px-10 py-4 font-bold shadow-2xl transition hover:scale-[1.02] hover:shadow-slate-900/20 inline-flex items-center justify-center'
-              }
-            >
+            <Link href={cta.href} className={ctaClassName ?? primaryButton}>
               {cta.label}
             </Link>
           </div>

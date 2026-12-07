@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 /**
  * Props for the ClosingCta component.
@@ -36,18 +37,12 @@ export default function ClosingCta({ title, subtitle, primary, secondary }: Clos
         ) : null}
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href={primary.href}
-            className="bg-slate-950 text-white dark:bg-white dark:text-slate-950 rounded-2xl px-10 py-3 font-semibold shadow-2xl transition hover:scale-[1.02] inline-flex items-center justify-center"
-          >
+          <Link href={primary.href} className={primaryButton}>
             {primary.label}
           </Link>
 
           {secondary ? (
-            <Link
-              href={secondary.href}
-              className="rounded-2xl px-10 py-3 font-semibold shadow-xl transition hover:scale-[1.02] inline-flex items-center justify-center border border-slate-200 text-slate-900 bg-white hover:bg-slate-50 dark:border-slate-800 dark:text-white dark:bg-slate-900 dark:hover:bg-slate-800"
-            >
+            <Link href={secondary.href} className={secondaryButton}>
               {secondary.label}
             </Link>
           ) : null}

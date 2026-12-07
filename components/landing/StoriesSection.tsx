@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { primaryButtonOnDark } from '@/components/ui/buttonStyles';
 
 interface StoryCard {
   /** Story quote text. */
@@ -60,11 +61,8 @@ export default function StoriesSection({ heading, stories, cta }: StoriesSection
         </div>
 
         {cta ? (
-          <div className="text-center">
-            <Link
-              href={cta.href}
-              className="mt-8 bg-amber-400 text-slate-900 rounded-2xl px-10 py-4 font-bold shadow-2xl transition hover:scale-[1.02] hover:bg-amber-300 hover:shadow-amber-400/20 inline-flex items-center justify-center"
-            >
+          <div className="mt-8 text-center">
+            <Link href={cta.href} className={primaryButtonOnDark}>
               {cta.label}
             </Link>
           </div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getSEOTags } from '@/libs/seo';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 export const metadata = getSEOTags({
   title: 'Tahoe Ski Resorts & Carpool Routes Guide | RideShareTahoe',
@@ -549,22 +550,18 @@ export default function TahoeResortsPage() {
           </ul>
         </section>
 
-        <div className="bg-blue-600 rounded-lg shadow-lg p-8 text-center text-white">
-          <h2 className="text-2xl font-bold mb-2">Know where you are going? Find your ride.</h2>
-          <p className="text-blue-100 mb-6">
+        <div className="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
+          <h2 className="text-2xl font-bold mb-2 text-slate-900">
+            Know where you are going? Find your ride.
+          </h2>
+          <p className="text-slate-600 mb-6">
             Browse upcoming carpools or post your own. Free, nonprofit-run, neighbors only.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/rides/find"
-              className="bg-white text-blue-700 font-semibold px-6 py-3 rounded-lg hover:bg-blue-50 transition-colors"
-            >
+            <Link href="/rides/find" className={primaryButton}>
               Find a Ride
             </Link>
-            <Link
-              href="/rides/post"
-              className="bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-800 transition-colors border border-blue-400"
-            >
+            <Link href="/rides/post" className={secondaryButton}>
               Post a Ride
             </Link>
           </div>
