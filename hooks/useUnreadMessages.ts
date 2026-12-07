@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/components/providers/SupabaseUserProvider';
 
@@ -11,6 +11,8 @@ export function useUnreadMessages() {
   const { user } = useUser();
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  // Supabase reuses a channel with the same name, so each counter (header, Community) needs its own.
+  const channelId = useId();
 
   useEffect(() => {
     if (!user) {
@@ -43,7 +45,7 @@ export function useUnreadMessages() {
 
     // Subscribe to new messages or changes to existing messages
     const channel = supabase
-      .channel('unread-messages-count')
+      .channel(`unread-messages-count-${channelId}`)
       .on(
         'postgres_changes',
         {
@@ -61,7 +63,7 @@ export function useUnreadMessages() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, channelId]);
 
   const hasUnreadMessages = unreadCount > 0;
 

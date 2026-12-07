@@ -15,6 +15,7 @@ import { MyPostsTab } from '@/app/community/components/MyPostsTab';
 import CommunityMembersList from '@/app/community/components/members/CommunityMembersList';
 import MyTripsView from '@/components/trips/MyTripsView';
 import { BlockedUsersProvider } from '@/contexts/BlockedUsersContext';
+import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
 /**
  * The main community page.
@@ -27,6 +28,7 @@ export default function CommunityPage() {
   const { dataLoading, myRides, setMyRides } = useCommunityRides(supabase, user);
   const { messageModal, openMessageModal, closeMessageModal } = useMessageModal();
   const { deletePost, deletingPost } = useRideActions(supabase, user, setMyRides);
+  const { unreadCount, hasUnreadMessages } = useUnreadMessages();
 
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<string>(() => {
@@ -115,6 +117,12 @@ export default function CommunityPage() {
             >
               <span>💬</span>
               <span>Messages</span>
+              {hasUnreadMessages && (
+                <span className="min-w-6 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-blue-700">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </Link>
           </div>
 
