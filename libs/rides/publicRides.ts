@@ -199,7 +199,8 @@ const LAKE_TAHOE: readonly [string, readonly string[]] = ['Lake Tahoe', ['Lake T
 const STREET_SUFFIX =
   /^\s+(st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|way|ln|lane|ct|court|pl|place|pkwy|parkway|hwy|highway|ter|terrace|cir|circle)\b/i;
 
-const PUBLIC_PLACE_HIDDEN = 'Location shared after sign-in';
+/** Shown in place of free-text locations that name no known place, which may be addresses. */
+export const PUBLIC_PLACE_HIDDEN = 'Location shared after sign-in';
 
 function escapeForRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
