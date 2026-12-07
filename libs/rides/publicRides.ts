@@ -83,8 +83,8 @@ const REGIONS: ReadonlyArray<readonly [canonical: string, aliases: readonly stri
   ['Sacramento Airport', ['Sacramento International Airport', 'SMF']],
 ];
 
-const TOWNS: readonly string[] = [
-  // Tahoe basin and Sierra
+/** Tahoe basin and Sierra towns. A trip to one of these is heading up to Tahoe. */
+const TAHOE_TOWNS: readonly string[] = [
   'Truckee',
   'Tahoe City',
   'Tahoe Vista',
@@ -105,6 +105,10 @@ const TOWNS: readonly string[] = [
   'Sparks',
   'Markleeville',
   'Pollock Pines',
+];
+
+const TOWNS: readonly string[] = [
+  ...TAHOE_TOWNS,
   // Sacramento and foothills
   'West Sacramento',
   'Sacramento',
@@ -239,6 +243,33 @@ export function toPublicPlace(location: string): string {
     if (found) return found[0];
   }
   return PUBLIC_PLACE_HIDDEN;
+}
+
+/** Public resort names, in the order the filters list them. */
+export const RESORT_NAMES: readonly string[] = RESORTS.map(([canonical]) => canonical);
+
+/** Public places on the Tahoe side of the trip: resorts, the lake's regions and Sierra towns. */
+const TAHOE_SIDE = new Set<string>([
+  ...RESORT_NAMES,
+  'South Lake Tahoe',
+  'North Lake Tahoe',
+  'Reno-Tahoe Airport',
+  LAKE_TAHOE[0],
+  ...TAHOE_TOWNS,
+]);
+
+export type TripDirection = 'to-tahoe' | 'from-tahoe';
+
+/**
+ * Whether a post heads up to Tahoe or back down, from its public places. Trips within Tahoe,
+ * and posts whose pickup and destination are both hidden or both elsewhere, have neither.
+ */
+export function tripDirection(ride: Pick<PublicRide, 'from' | 'to'>): TripDirection | null {
+  const fromTahoe = TAHOE_SIDE.has(ride.from);
+  const toTahoe = TAHOE_SIDE.has(ride.to);
+  if (toTahoe && !fromTahoe) return 'to-tahoe';
+  if (fromTahoe && !toTahoe) return 'from-tahoe';
+  return null;
 }
 
 /** Only the first name is public; a missing name becomes "Community member". */
