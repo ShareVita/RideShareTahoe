@@ -166,8 +166,10 @@ export const sendEmail = async ({
   const { data, error } = await getResendClient().emails.send(emailData);
 
   if (error) {
-    console.error('Error sending email:', error.message);
-    throw error;
+    console.error('Error sending email:', error.name, error.message);
+    // Resend returns a plain object, which callers recorded as "Unknown error". Throw a real
+    // Error that keeps Resend's reason, such as daily_quota_exceeded.
+    throw new Error(`${error.name}: ${error.message}`, { cause: error });
   }
 
   return data;
