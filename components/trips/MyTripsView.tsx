@@ -98,7 +98,8 @@ export default function MyTripsView({ user, supabase, onMessage }: Readonly<MyTr
           throw new Error(payload.error || 'Unable to cancel booking request');
         }
 
-        await loadTrips();
+        // Reload without the spinner so the rider stays on the Riding On tab.
+        await loadTrips(false);
       } catch (error) {
         console.error('Error cancelling booking request:', error);
         setBookingError(
@@ -126,7 +127,8 @@ export default function MyTripsView({ user, supabase, onMessage }: Readonly<MyTr
           {bookingError}
         </p>
       )}
-      <TabGroup>
+      {/* Riders who don't drive open on their own trips instead of an empty driver tab. */}
+      <TabGroup defaultIndex={driverTrips.length === 0 && passengerTrips.length > 0 ? 1 : 0}>
         <TabList className="flex space-x-1 rounded-xl bg-blue-900/20 p-1 mb-6">
           <Tab
             className={({ selected }) =>

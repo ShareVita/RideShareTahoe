@@ -116,6 +116,28 @@ describe('TripBookingCard', () => {
     }
   });
 
+  it('opens My Trips on the rides a rider who does not drive is riding on', async () => {
+    jest.mocked(fetchMyDriverTrips).mockResolvedValue([]);
+    jest.mocked(fetchMyPassengerTrips).mockResolvedValue([booking]);
+    render(
+      <MyTripsView
+        user={{ id: 'passenger' }}
+        supabase={createClient<Database>('http://localhost:54321', 'test', {
+          auth: { persistSession: false },
+        })}
+        onMessage={jest.fn()}
+      />
+    );
+    expect(await screen.findByRole('tab', { name: "Trips I'm Riding On" })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByRole('tab', { name: "Trips I'm Driving" })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    );
+  });
+
   it('retains the deleted counterpart name and history without actionable contact or booking controls', () => {
     const onUpdateStatus = jest.fn();
     const onMessage = jest.fn();
