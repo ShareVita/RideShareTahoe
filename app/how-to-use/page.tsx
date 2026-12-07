@@ -50,7 +50,7 @@ export default function HowToUsePage() {
               <MobileToc sections={SECTIONS} />
 
               {/* Section 1: What is RideShareTahoe */}
-              <section id="what-is-ridesharetahoe">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="what-is-ridesharetahoe">
                     🚗 What is RideShareTahoe?
@@ -92,7 +92,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 2: Getting Started */}
-              <section id="getting-started">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="getting-started">🚀 Getting Started</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -148,7 +148,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 3: Understanding Ride Posts */}
-              <section id="understanding-posts">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="understanding-posts">
                     📋 Understanding Ride Posts
@@ -184,7 +184,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 4: Creating Posts */}
-              <section id="creating-posts">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="creating-posts">✏️ Posting a Ride</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -237,7 +237,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 5: Finding Rides */}
-              <section id="finding-rides">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="finding-rides">🔍 Finding Rides</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -262,7 +262,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 6: Connecting */}
-              <section id="connecting">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="connecting">💬 Connecting with Others</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -282,7 +282,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 7: Booking */}
-              <section id="booking">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="booking">📅 Booking a Ride</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -302,7 +302,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Cost sharing */}
-              <section id="cost-sharing">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="cost-sharing">💸 Splitting Costs Fairly</SectionHeading>
                   <div className="space-y-6 mt-6 text-gray-700">
@@ -396,7 +396,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 8: Reviews & Trust */}
-              <section id="reviews">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="reviews">⭐ Reviews & Trust</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -419,7 +419,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 9: Managing Posts */}
-              <section id="managing-posts">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="managing-posts">⚙️ Managing Your Posts</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -440,7 +440,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 10: Account Management */}
-              <section id="account-management">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="account-management">👤 Account Management</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -453,7 +453,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 11: Safety */}
-              <section id="safety">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="safety">🛡️ Safety & Guidelines</SectionHeading>
                   <div className="space-y-6 mt-6">
@@ -474,7 +474,7 @@ export default function HowToUsePage() {
               </section>
 
               {/* Section 12: Getting Help */}
-              <section id="getting-help">
+              <section>
                 <div className="bg-white rounded-xl shadow-lg p-8">
                   <SectionHeading id="getting-help">🆘 Getting Help</SectionHeading>
                   <div className="space-y-6 mt-6">

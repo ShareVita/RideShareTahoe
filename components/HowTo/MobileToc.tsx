@@ -37,7 +37,7 @@ export default function MobileToc({ sections }: Readonly<MobileTocProps>) {
   };
 
   return (
-    <details ref={detailsRef} className="md:hidden mb-6 bg-white rounded-xl shadow-lg p-4">
+    <details ref={detailsRef} className="lg:hidden mb-6 bg-white rounded-xl shadow-lg p-4">
       <summary className="cursor-pointer font-semibold text-gray-900 hover:text-blue-600 transition-colors">
         📋 Jump to Section
       </summary>
