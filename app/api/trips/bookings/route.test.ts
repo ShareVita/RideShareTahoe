@@ -173,4 +173,49 @@ describe('POST /api/trips/bookings', () => {
       })
     );
   });
+
+  it('refuses a seat request on a ride that has already left, without notifying anyone', async () => {
+    const insert = jest.fn();
+    const supabase = {
+      from: jest.fn((tableName: string) => {
+        if (tableName === 'rides') {
+          const single = jest.fn().mockResolvedValue({
+            data: { ...ride, departure_date: '2025-12-20', departure_time: '08:00:00' },
+            error: null,
+          });
+          return {
+            select: jest.fn().mockReturnValue({ eq: jest.fn().mockReturnValue({ single }) }),
+          };
+        }
+        if (tableName === 'profiles') {
+          const maybeSingle = jest
+            .fn()
+            .mockResolvedValue({ data: { deleted_at: null }, error: null });
+          return {
+            select: jest.fn().mockReturnValue({ eq: jest.fn().mockReturnValue({ maybeSingle }) }),
+          };
+        }
+        return { select: jest.fn(), insert };
+      }),
+    } as unknown as SupabaseClient<Database>;
+    (getAuthenticatedUser as jest.Mock).mockResolvedValue({
+      user: { id: 'passenger-1' },
+      authError: null,
+      supabase,
+    });
+
+    const response = await POST({
+      json: jest.fn().mockResolvedValue({
+        ride_id: ride.id,
+        pickup_location: 'Central',
+        pickup_date: '2025-12-20',
+        pickup_time: '08:00',
+      }),
+    } as unknown as NextRequest);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'This ride has already left' });
+    expect(insert).not.toHaveBeenCalled();
+    expect(sendConversationMessage).not.toHaveBeenCalled();
+  });
 });

@@ -358,6 +358,50 @@ describeIntegration('Rides Display Integration Test', () => {
     expect(foundPastRide).toBe(false);
   });
 
+  it('should hide rides that already left today but keep ones leaving later today', async () => {
+    const todayStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const insertToday = async (departureTime: string) => {
+      const { data, error } = (await user2Client
+        .from('rides')
+        .insert({
+          poster_id: user2Id,
+          posting_type: 'driver',
+          start_location: 'San Francisco',
+          end_location: 'Northstar',
+          start_lat: locationCoordinates.sanFrancisco.lat,
+          start_lng: locationCoordinates.sanFrancisco.lng,
+          end_lat: locationCoordinates.northstar.lat,
+          end_lng: locationCoordinates.northstar.lng,
+          departure_date: todayStr,
+          departure_time: departureTime,
+          status: 'active',
+          total_seats: 3,
+          available_seats: 3,
+          price_per_seat: 40,
+        } as never)
+        .select()
+        .single()) as { data: { id: string } | null; error: unknown };
+      expect(error).toBeNull();
+      return data!.id;
+    };
+    // Midnight has passed by the time this runs; 23:59:59 is still ahead.
+    const leftThisMorning = await insertToday('00:00:00');
+    const leavesTonight = await insertToday('23:59:59');
+    const user1Profile = { id: user1Id, first_name: 'User', last_name: 'One' };
+
+    const allIds = (await collectAllRides(user1Client, user1Profile, 100)).map((ride) => ride.id);
+    const driverIds = (await fetchDriverRides(user1Client, user1Profile)).map((ride) => ride.id);
+    for (const ids of [allIds, driverIds]) {
+      expect(ids).not.toContain(leftThisMorning);
+      expect(ids).toContain(leavesTonight);
+    }
+  });
+
   it('should filter by posting_type=driver in fetchDriverRides', async () => {
     const user1Profile = {
       id: user1Id,

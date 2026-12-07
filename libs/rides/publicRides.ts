@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import { sanitizeLocation } from '@/libs/sanitize/location';
-import { tahoeDate } from '@/lib/dateFormat';
+import { notYetDepartedFilter, tahoeDate } from '@/lib/dateFormat';
 
 /**
  * A ride post as shown to visitors who are not signed in.
@@ -286,12 +286,11 @@ export async function fetchPublicUpcomingRides(
   supabase: SupabaseClient<Database>,
   limit = 60
 ): Promise<PublicRide[]> {
-  const today = tahoeDate();
   const { data: rides, error } = await supabase
     .from('rides')
     .select(PUBLIC_RIDE_COLUMNS)
     .eq('status', 'active')
-    .gte('departure_date', today)
+    .or(notYetDepartedFilter())
     .order('departure_date', { ascending: true })
     .order('departure_time', { ascending: true })
     .limit(limit);
