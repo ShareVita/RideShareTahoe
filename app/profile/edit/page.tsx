@@ -51,9 +51,7 @@ export default function ProfileEditPage() {
     <div className="min-h-screen w-full bg-white dark:bg-slate-950">
       <div className="mx-auto max-w-4xl space-y-6 py-10 px-4 sm:px-6 lg:px-8">
         <header className="space-y-2">
-          <p className="text-sm uppercase tracking-[0.3em] text-blue-600 dark:text-blue-400">
-            Profile
-          </p>
+          <p className="text-sm font-medium text-blue-600 dark:text-blue-400">Profile</p>
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-semibold text-gray-900 dark:text-slate-50">
               {isSetup ? 'Set up your profile' : 'Edit Your Profile'}
