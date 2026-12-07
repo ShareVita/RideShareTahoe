@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getSEOTags } from '@/libs/seo';
 import config from '@/config';
 import LEGAL from '@/lib/legal';
+import LegalDocument from '@/components/LegalDocument';
 
 export const metadata = getSEOTags({
   title: `Terms and Conditions | ${config.appName}`,
@@ -29,10 +30,7 @@ const TOS = () => {
         </Link>
         <h1 className="text-3xl font-extrabold pb-6">Terms and Conditions for {config.appName}</h1>
 
-        <pre
-          className="leading-relaxed whitespace-pre-wrap font-sans text-slate-700 dark:text-slate-300 text-sm"
-          style={{ fontFamily: 'sans-serif' }}
-        >
+        <LegalDocument>
           {`Last Updated: January 1, 2026
 
 Welcome to RideShareTahoe!
@@ -208,7 +206,7 @@ Support: ${LEGAL.contact.support}
 Jurisdiction: ${LEGAL.contact.jurisdiction}
 
 Thank you for being part of the RideShareTahoe community!`}
-        </pre>
+        </LegalDocument>
       </div>
     </main>
   );
