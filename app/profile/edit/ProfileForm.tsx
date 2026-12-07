@@ -365,8 +365,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         </label>
         <div className="sm:col-span-2 text-sm text-gray-600 dark:text-gray-300">
           <p id="zip-help">
-            We use your ZIP code to find nearby rides. Only your city and approximate location are
-            shared — no street address needed.
+            We use your ZIP code to show rides leaving near you on Community. Only your city and
+            approximate location are shared — no street address needed.
           </p>
           {formState.city && formState.state && (
             <p className="mt-2">

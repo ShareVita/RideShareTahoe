@@ -2,6 +2,7 @@
 
 import { useId, useState, FormEvent, ChangeEvent } from 'react';
 import { geocodeLocation } from '@/libs/geocoding';
+import { useUserProfile } from '@/hooks/useProfile';
 import type { LocationFilterType } from '../types';
 
 interface LocationFiltersProps {
@@ -61,6 +62,18 @@ export function LocationFilters({
       // Filters still work on this page; they just won't survive Back.
     }
   };
+
+  // The approximate location saved from the member's ZIP code, offered as a one-tap filter.
+  const { data: profile } = useUserProfile();
+  const home =
+    profile?.display_lat != null && profile?.display_lng != null
+      ? {
+          lat: profile.display_lat,
+          lng: profile.display_lng,
+          label:
+            profile.city && profile.state ? `${profile.city}, ${profile.state}` : 'your ZIP code',
+        }
+      : null;
 
   // On phones the filter starts folded so the first rides show without scrolling.
   const [isOpenOnPhone, setIsOpenOnPhone] = useState(false);
@@ -122,6 +135,16 @@ export function LocationFilters({
       setDepartureError('Failed to geocode location. Please try again.');
       setDepartureLoading(false);
     }
+  };
+
+  const handleLeavingNearHome = (): void => {
+    if (!home) return;
+    const filter: LocationFilterType = { lat: home.lat, lng: home.lng, radius: departureRadius };
+    setDepartureInput(home.label);
+    setDepartureError(null);
+    setDepartureFilter(filter);
+    onDepartureFilterChange(filter);
+    remember('departure', { ...filter, label: home.label });
   };
 
   const handleClearDeparture = (): void => {
@@ -264,11 +287,24 @@ export function LocationFilters({
             />
           </svg>
         </button>
-        {ridesFoundLabel && (
-          <p role="status" className="text-sm text-gray-600 dark:text-slate-400">
-            {ridesFoundLabel}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {ridesFoundLabel && (
+            <p role="status" className="text-sm text-gray-600 dark:text-slate-400">
+              {ridesFoundLabel}
+            </p>
+          )}
+          {/* Outside the folded panel, so it's one tap on phones too. */}
+          {home && !departureFilter && (
+            <button
+              type="button"
+              onClick={handleLeavingNearHome}
+              className="inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-full border border-green-300 bg-green-50 px-3 text-sm font-medium text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/20 dark:text-green-200 dark:hover:bg-green-900/40"
+            >
+              <span aria-hidden="true">📍</span>
+              Leaving near {home.label}
+            </button>
+          )}
+        </div>
       </div>
 
       <div

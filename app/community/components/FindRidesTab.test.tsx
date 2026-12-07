@@ -13,6 +13,7 @@ jest.mock('@/libs/community/ridesData', () => ({
   fetchPassengerRides: jest.fn(),
 }));
 
+jest.mock('@/hooks/useProfile', () => ({ useUserProfile: jest.fn(() => ({ data: null })) }));
 jest.mock('@/libs/geocoding', () => ({
   geocodeLocation: jest.fn(),
 }));
