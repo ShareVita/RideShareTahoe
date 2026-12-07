@@ -5,7 +5,9 @@ import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@
 import { createTripBookingSchema } from '@/libs/validations/trips';
 import { z } from 'zod';
 import { toast } from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
 import type { RidePostType } from '@/app/community/types';
+import { MY_BOOKINGS_QUERY_KEY } from '@/hooks/useMyBookingStatus';
 
 interface TripBookingModalProps {
   readonly isOpen: boolean;
@@ -14,6 +16,7 @@ interface TripBookingModalProps {
 }
 
 export default function TripBookingModal({ isOpen, onClose, ride }: TripBookingModalProps) {
+  const queryClient = useQueryClient();
   const [pickupLocation, setPickupLocation] = useState('');
   const [pickupDate, setPickupDate] = useState(ride.departure_date);
   const [pickupTime, setPickupTime] = useState(ride.departure_time.slice(0, 5));
@@ -59,9 +62,12 @@ export default function TripBookingModal({ isOpen, onClose, ride }: TripBookingM
         throw new Error(data.error || 'Failed to book ride');
       }
 
+      // Refresh the rider's requests first so the card already shows "Requested" when this closes.
+      await queryClient.invalidateQueries({ queryKey: [MY_BOOKINGS_QUERY_KEY] });
       onClose();
-      // Optional: Trigger a refresh or toast
-      toast.success('Request sent successfully!');
+      toast.success(
+        `Request sent. ${ride.owner?.first_name || 'The driver'} will reply in Messages.`
+      );
     } catch (err: unknown) {
       if (err instanceof z.ZodError) {
         setError(err.issues[0].message);

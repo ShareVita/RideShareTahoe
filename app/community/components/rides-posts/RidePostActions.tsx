@@ -1,7 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import type { RidePostType, ProfileType } from '@/app/community/types';
+import type { RidePostType, ProfileType, TripBookingStatus } from '@/app/community/types';
+import { useMyBookingStatus } from '@/hooks/useMyBookingStatus';
+
+const BOOKING_STATUS_LABELS: Partial<Record<TripBookingStatus, { label: string; styles: string }>> =
+  {
+    pending: {
+      label: 'Requested',
+      styles:
+        'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+    },
+    confirmed: {
+      label: 'Confirmed',
+      styles:
+        'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-900/20 dark:text-green-300',
+    },
+    invited: {
+      label: 'Invited',
+      styles:
+        'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-300',
+    },
+  };
 
 interface RidePostActionsProps {
   post: RidePostType;
@@ -24,6 +44,8 @@ export function RidePostActions({
   onOpenBooking,
   showBookingButton,
 }: Readonly<RidePostActionsProps>) {
+  const bookingStatus = useMyBookingStatus(post.id);
+
   return (
     <div className="mt-auto pt-4 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
       {isOwner ? (
@@ -57,14 +79,22 @@ export function RidePostActions({
               Message
             </button>
           )}
-          {/* Conversion action: Request */}
-          {showBookingButton && (
-            <button
-              onClick={onOpenBooking}
-              className="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex-1"
+          {/* Conversion action: Request, or the rider's request once sent */}
+          {bookingStatus && BOOKING_STATUS_LABELS[bookingStatus] ? (
+            <p
+              className={`px-4 py-2.5 rounded-lg text-sm font-medium flex-1 flex items-center justify-center border ${BOOKING_STATUS_LABELS[bookingStatus].styles}`}
             >
-              Request
-            </button>
+              {BOOKING_STATUS_LABELS[bookingStatus].label}
+            </p>
+          ) : (
+            showBookingButton && (
+              <button
+                onClick={onOpenBooking}
+                className="bg-green-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex-1"
+              >
+                Request
+              </button>
+            )
           )}
           {/* Secondary action: View Profile */}
           {post.owner && (
