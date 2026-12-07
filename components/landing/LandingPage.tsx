@@ -4,11 +4,15 @@ import InfoGridSection from '@/components/landing/InfoGridSection';
 import StoriesSection from '@/components/landing/StoriesSection';
 import VideoSection from '@/components/landing/VideoSection';
 import ClosingCta from '@/components/landing/ClosingCta';
+import UpcomingRidesSection from '@/components/landing/UpcomingRidesSection';
+import type { PublicRide } from '@/libs/rides/publicRides';
 
-export default function LandingPage() {
+export default function LandingPage({ upcomingRides }: { upcomingRides: PublicRide[] }) {
   return (
     <main className="min-h-screen bg-white dark:bg-slate-950">
       <HeroSection />
+
+      <UpcomingRidesSection rides={upcomingRides} />
 
       <InfoGridSection
         title="Why RideShareTahoe?"
