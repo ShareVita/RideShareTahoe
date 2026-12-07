@@ -7,8 +7,6 @@ export type EmailType =
   | 'welcome'
   | 'nurture_day3'
   | 'nurture_week1'
-  | 'meeting_reminder'
-  | 'meeting_scheduled'
   | 'reengage'
   | 'new_message'
   | 'review_request'

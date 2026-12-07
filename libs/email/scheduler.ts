@@ -169,45 +169,6 @@ export async function processScheduledEmails(): Promise<{
 }
 
 /**
- * Schedule a meeting reminder email
- */
-export async function scheduleMeetingReminder({
-  userId,
-  meetingId,
-  meetingTitle,
-  startsAt,
-  payload = {},
-}: {
-  userId: string;
-  meetingId: string;
-  meetingTitle: string;
-  startsAt: Date;
-  payload?: EmailPayload;
-}): Promise<void> {
-  const reminderTime = new Date(startsAt);
-  reminderTime.setDate(reminderTime.getDate() - 1); // 1 day before
-
-  const supabase = createAdminClient();
-  const { error } = await supabase.from('scheduled_emails').insert({
-    user_id: userId,
-    email_type: 'meeting_reminder',
-    run_after: reminderTime.toISOString(),
-    payload: {
-      meetingId,
-      meetingTitle,
-      startsAt: startsAt.toISOString(),
-      ...payload,
-    },
-  });
-
-  if (error) {
-    throw new Error(`Failed to schedule meeting reminder: ${error.message}`);
-  }
-
-  console.log(`Meeting reminder scheduled for user ${userId} at ${reminderTime.toISOString()}`);
-}
-
-/**
  * Schedule nurture email for 3 days after signup
  */
 export async function scheduleNurtureEmail(userId: string): Promise<void> {

@@ -15,7 +15,7 @@ it('escapes HTML but preserves literal dollar signs, zero and false in text', as
   const rendered = await loadEmailTemplate('new_message', {
     senderName: '<img src=x onerror=alert(1)>$&',
     messagePreview: 0,
-    meetingTitle: false,
+    headline: false,
   });
   expect(rendered.html).not.toContain('<img src=x');
   expect(rendered.html).toContain('&lt;img src=x onerror=alert(1)&gt;$&amp;');
@@ -25,7 +25,7 @@ it('escapes HTML but preserves literal dollar signs, zero and false in text', as
 
 it('rejects active-content URL protocols rather than merely escaping HTML', async () => {
   await expect(
-    loadEmailTemplate('meeting_reminder', { meetingUrl: 'javascript:alert(1)' })
+    loadEmailTemplate('new_message', { messageUrl: 'javascript:alert(1)' })
   ).rejects.toThrow('Unsafe email URL');
 });
 

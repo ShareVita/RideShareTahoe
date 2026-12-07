@@ -36,12 +36,6 @@ const TEMPLATE_REGISTRY = {
     text: 'follow-up-3days.txt',
     subject: () => `Ready for your first ride to Tahoe?`,
   },
-  meeting_reminder: {
-    html: 'meeting-reminder-1day.html',
-    text: 'meeting-reminder-1day.txt',
-    subject: (vars: TemplateVariables) =>
-      `Reminder: ${vars.meetingTitle || 'Your trip'} is tomorrow 🚗`,
-  },
   reengage: {
     html: 're-engagement.html',
     text: 're-engagement.txt',
@@ -52,12 +46,6 @@ const TEMPLATE_REGISTRY = {
     text: 'new-message-notification.txt',
     subject: (vars: TemplateVariables) =>
       String(vars.headline || `${vars.senderName || 'Someone'} sent you a message`),
-  },
-  meeting_scheduled: {
-    html: 'meeting-scheduled-confirmation.html',
-    text: 'meeting-scheduled-confirmation.txt',
-    subject: (vars: TemplateVariables) =>
-      `Trip confirmed: ${vars.meetingTitle || 'Ride'} on RideShareTahoe 🚗`,
   },
   nurture_week1: {
     html: 'follow-up-1week.html',
