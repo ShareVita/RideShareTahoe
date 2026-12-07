@@ -122,7 +122,7 @@ export default async function FindRidePage() {
             {loadFailed
               ? 'Driver posts are unavailable while the board reloads.'
               : drivers.length === 0
-                ? 'No driver posts yet for upcoming dates. Posts pick up as ski season gets closer.'
+                ? 'No drivers have posted upcoming trips yet. Driving up with empty seats? Post your trip and riders will find you.'
                 : `${drivers.length} upcoming ${drivers.length === 1 ? 'trip' : 'trips'} with room for passengers.`}
           </p>
           <PublicRideList
@@ -153,20 +153,37 @@ export default async function FindRidePage() {
 
       {recent.length > 0 && (
         <section className="px-6 pb-20" aria-labelledby="recent-heading">
-          <div className="max-w-5xl mx-auto">
-            <h2
-              id="recent-heading"
-              className="text-2xl font-bold text-slate-900 dark:text-white mb-2"
-            >
-              Recent trips from the community
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 mb-6">
+          {/* Past trips show what a post looks like. With live posts above, they start folded
+              so they don't push the current posts' context off the page. */}
+          <details open={nothingUpcoming} className="group max-w-5xl mx-auto">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-xl [&::-webkit-details-marker]:hidden">
+              <h2 id="recent-heading" className="text-2xl font-bold text-slate-900 dark:text-white">
+                Past trips
+              </h2>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-slate-900 dark:text-white">
+                <span className="group-open:hidden">Show {recent.length}</span>
+                <span className="hidden group-open:inline">Hide</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4 transition-transform group-open:rotate-180"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </span>
+            </summary>
+            <p className="mt-2 text-slate-600 dark:text-slate-400 mb-6">
               {nothingUpcoming
                 ? 'Nothing posted for upcoming dates yet. These are real rides members shared over the past year, so you can see what a post looks like and what people usually chip in.'
-                : 'Rides members shared over the past year.'}
+                : 'Rides members shared over the past year. These dates have passed.'}
             </p>
             <PublicRideList rides={recent} mode="past" showEmptyState={false} />
-          </div>
+          </details>
         </section>
       )}
 

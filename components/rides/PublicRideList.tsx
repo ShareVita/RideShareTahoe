@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { withNextPath } from '@/lib/authRedirect';
 import { formatDateLabel, formatTimeLabel } from '@/lib/dateFormat';
-import type { PublicRide } from '@/libs/rides/publicRides';
+import { PUBLIC_PLACE_HIDDEN, type PublicRide } from '@/libs/rides/publicRides';
 
 const BADGES: Record<PublicRide['postingType'], { label: string; className: string }> = {
   driver: { label: 'Driver offering seats', className: 'bg-emerald-100 text-emerald-800' },
@@ -9,6 +10,23 @@ const BADGES: Record<PublicRide['postingType'], { label: string; className: stri
 };
 
 type ListMode = 'upcoming' | 'past';
+
+/** A place in the route, or a quiet note when the member's text is kept private until sign-in. */
+function RoutePlace({ place, label }: { place: string; label: 'Pickup' | 'Destination' }) {
+  if (place !== PUBLIC_PLACE_HIDDEN) return <>{place}</>;
+  return (
+    <span className="text-base font-normal italic text-slate-500 dark:text-slate-400">
+      {label} shared after sign-in
+    </span>
+  );
+}
+
+/** After sign-in, land on the Community list that shows this kind of post. */
+const SIGN_IN_TO_MESSAGE: Record<PublicRide['postingType'], string> = {
+  driver: withNextPath('/login', '/community'),
+  passenger: withNextPath('/login', '/community?view=passenger-rides'),
+  flexible: withNextPath('/login', '/community'),
+};
 
 function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
   const badge = BADGES[ride.postingType];
@@ -24,12 +42,19 @@ function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
       : 'Happy to chip in for gas';
 
   return (
-    <li className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col h-full min-w-0">
+    <li
+      className={`border rounded-2xl p-6 flex flex-col h-full min-w-0 ${
+        mode === 'past'
+          ? 'bg-slate-50 border-slate-200 dark:bg-slate-900/60 dark:border-slate-800'
+          : 'bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800'
+      }`}
+    >
       <div className="space-y-2">
         <span className={`text-xs font-semibold px-3 py-1 rounded-full ${badge.className}`}>
           {badge.label}
         </span>
         <span className="block min-h-10 text-sm text-slate-500 dark:text-slate-400">
+          {mode === 'past' ? 'Past trip · ' : ''}
           {formatDateLabel(ride.departureDate)} · {formatTimeLabel(ride.departureTime)}
           {ride.isRoundTrip && ride.returnDate
             ? ` · returns ${formatDateLabel(ride.returnDate)}`
@@ -38,8 +63,11 @@ function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
       </div>
 
       <p className="mt-4 min-h-14 text-lg font-semibold text-slate-900 dark:text-white break-words">
-        {ride.from} <span aria-hidden="true">→</span> <span className="sr-only">to</span>
-        {ride.to}
+        <RoutePlace place={ride.from} label="Pickup" />{' '}
+        {/* The no-break space keeps the arrow on the destination's line when the route wraps. */}
+        <span aria-hidden="true">→{'\u00a0'}</span>
+        <span className="sr-only">to</span>
+        <RoutePlace place={ride.to} label="Destination" />
       </p>
 
       <dl className="mt-3 space-y-1 text-sm text-slate-700 dark:text-slate-300 grow">
@@ -63,13 +91,10 @@ function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
       </dl>
 
       <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 items-start gap-4">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Posted by {ride.posterLabel}
-          {mode === 'past' ? ' · trip date has passed' : ''}
-        </p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Posted by {ride.posterLabel}</p>
         {mode === 'upcoming' ? (
           <Link
-            href="/login"
+            href={SIGN_IN_TO_MESSAGE[ride.postingType]}
             className="text-sm font-semibold text-slate-900 dark:text-white underline underline-offset-4"
           >
             Sign in to message
@@ -109,8 +134,8 @@ export default function PublicRideList({
           No upcoming rides posted right now
         </p>
         <p className="mt-2 text-slate-600 dark:text-slate-400">
-          Posts pick up as ski season gets closer. Be the first: post a ride or a request and
-          neighbors heading the same way will find you.
+          Be the first this week: post a ride or a request, and neighbors heading the same way will
+          find you.
         </p>
         <Link
           href="/rides/post"
