@@ -74,7 +74,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       >
         {/* Show review banner for logged-in users */}
         {mounted && user && !isAuthPage && (
-          <div className="container mx-auto px-4 pt-4">
+          <div className="container mx-auto px-4 pt-4 empty:hidden">
             <ReviewBanner refreshVersion={reviewVersion} onReviewClick={handleReviewClick} />
           </div>
         )}

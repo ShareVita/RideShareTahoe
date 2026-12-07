@@ -48,7 +48,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
       }`}
     >
       <nav
-        className="container flex items-center justify-between px-4 sm:px-6 lg:px-8 py-4 mx-auto"
+        className="container flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 mx-auto"
         aria-label="Global"
       >
         {/* Logo */}

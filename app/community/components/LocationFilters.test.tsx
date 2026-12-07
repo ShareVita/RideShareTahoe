@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { LocationFilters } from './LocationFilters';
+import { LocationFilters, readStoredLocationFilters } from './LocationFilters';
 import { geocodeLocation } from '@/libs/geocoding';
 
 // Mock geocoding
@@ -13,6 +13,7 @@ describe('LocationFilters', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    sessionStorage.clear();
   });
 
   it('should render inputs', () => {
@@ -20,6 +21,7 @@ describe('LocationFilters', () => {
       <LocationFilters
         onDepartureFilterChange={mockOnDepartureFilterChange}
         onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="test-filters"
       />
     );
 
@@ -35,6 +37,7 @@ describe('LocationFilters', () => {
       <LocationFilters
         onDepartureFilterChange={mockOnDepartureFilterChange}
         onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="test-filters"
       />
     );
 
@@ -65,6 +68,7 @@ describe('LocationFilters', () => {
       <LocationFilters
         onDepartureFilterChange={mockOnDepartureFilterChange}
         onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="test-filters"
       />
     );
 
@@ -89,6 +93,7 @@ describe('LocationFilters', () => {
       <LocationFilters
         onDepartureFilterChange={mockOnDepartureFilterChange}
         onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="test-filters"
       />
     );
 
@@ -109,5 +114,59 @@ describe('LocationFilters', () => {
 
     expect(input).toHaveValue('');
     expect(mockOnDepartureFilterChange).toHaveBeenCalledWith(null);
+  });
+
+  it('keeps an applied filter when the list is shown again, as after going Back', async () => {
+    (geocodeLocation as jest.Mock).mockResolvedValue({ lat: 39.3, lng: -120.2 });
+    const filters = (
+      <LocationFilters
+        onDepartureFilterChange={mockOnDepartureFilterChange}
+        onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="drivers"
+      />
+    );
+    const first = render(filters);
+    fireEvent.change(screen.getByLabelText(/destination location/i), {
+      target: { value: 'Truckee' },
+    });
+    fireEvent.change(screen.getByLabelText(/radius/i, { selector: '#destination-radius-slider' }), {
+      target: { value: '10' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /search destination/i }));
+    await screen.findByText(/within 10 miles of truckee/i);
+    first.unmount();
+
+    // The list reads the same filter to load matching rides before the form renders.
+    expect(readStoredLocationFilters('drivers')).toEqual({
+      departure: null,
+      destination: { lat: 39.3, lng: -120.2, radius: 10, label: 'Truckee' },
+    });
+    // Another list keeps its own filters.
+    expect(readStoredLocationFilters('passengers').destination).toBeNull();
+
+    render(filters);
+    expect(screen.getByText(/within 10 miles of truckee/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/destination location/i)).toHaveValue('Truckee');
+    expect(screen.getByRole('button', { name: /filter by location/i })).toHaveTextContent('1 on');
+
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
+    expect(readStoredLocationFilters('drivers').destination).toBeNull();
+  });
+
+  it('folds the filter on phones behind a button that says whether it is open', () => {
+    render(
+      <LocationFilters
+        onDepartureFilterChange={mockOnDepartureFilterChange}
+        onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="drivers"
+      />
+    );
+    const toggle = screen.getByRole('button', { name: /filter by location/i });
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).toHaveClass('hidden', 'sm:grid');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).not.toHaveClass('hidden');
   });
 });

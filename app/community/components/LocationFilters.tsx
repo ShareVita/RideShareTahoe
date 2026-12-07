@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent, ChangeEvent } from 'react';
+import { useId, useState, FormEvent, ChangeEvent } from 'react';
 import { geocodeLocation } from '@/libs/geocoding';
 import type { LocationFilterType } from '../types';
 
@@ -11,6 +11,30 @@ interface LocationFiltersProps {
   onDestinationFilterChange: (filter: LocationFilterType | null) => void;
   /** Optional status text that describes how many rides match the current filters. */
   ridesFoundLabel?: string;
+  /** Session storage key that keeps the applied filters for this list during the visit. */
+  storageKey: string;
+}
+
+/** An applied filter plus the place name the member searched for. */
+type StoredLocationFilter = LocationFilterType & { label: string };
+
+interface StoredLocationFilters {
+  departure: StoredLocationFilter | null;
+  destination: StoredLocationFilter | null;
+}
+
+/**
+ * Reads the filters a member applied to a list earlier in this visit, so going Back from a
+ * profile doesn't clear them. Lists use it to start with the same filters as LocationFilters.
+ */
+export function readStoredLocationFilters(storageKey: string): StoredLocationFilters {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+    return { departure: saved?.departure ?? null, destination: saved?.destination ?? null };
+  } catch {
+    // No sessionStorage (server render, private mode) or unreadable data: start unfiltered.
+    return { departure: null, destination: null };
+  }
 }
 
 /**
@@ -23,18 +47,42 @@ export function LocationFilters({
   onDepartureFilterChange,
   onDestinationFilterChange,
   ridesFoundLabel,
+  storageKey,
 }: Readonly<LocationFiltersProps>) {
+  const [{ departure: storedDeparture, destination: storedDestination }] = useState(() =>
+    readStoredLocationFilters(storageKey)
+  );
+
+  const remember = (side: keyof StoredLocationFilters, filter: StoredLocationFilter | null) => {
+    try {
+      const saved = { ...readStoredLocationFilters(storageKey), [side]: filter };
+      sessionStorage.setItem(storageKey, JSON.stringify(saved));
+    } catch {
+      // Filters still work on this page; they just won't survive Back.
+    }
+  };
+
+  // On phones the filter starts folded so the first rides show without scrolling.
+  const [isOpenOnPhone, setIsOpenOnPhone] = useState(false);
+  const panelId = useId();
+
   // Departure filter state
-  const [departureInput, setDepartureInput] = useState<string>('');
-  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(null);
-  const [departureRadius, setDepartureRadius] = useState<number>(25);
+  const [departureInput, setDepartureInput] = useState<string>(storedDeparture?.label ?? '');
+  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(
+    storedDeparture
+  );
+  const [departureRadius, setDepartureRadius] = useState<number>(storedDeparture?.radius ?? 25);
   const [departureLoading, setDepartureLoading] = useState<boolean>(false);
   const [departureError, setDepartureError] = useState<string | null>(null);
 
   // Destination filter state
-  const [destinationInput, setDestinationInput] = useState<string>('');
-  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(null);
-  const [destinationRadius, setDestinationRadius] = useState<number>(25);
+  const [destinationInput, setDestinationInput] = useState<string>(storedDestination?.label ?? '');
+  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(
+    storedDestination
+  );
+  const [destinationRadius, setDestinationRadius] = useState<number>(
+    storedDestination?.radius ?? 25
+  );
   const [destinationLoading, setDestinationLoading] = useState<boolean>(false);
   const [destinationError, setDestinationError] = useState<string | null>(null);
 
@@ -67,6 +115,7 @@ export function LocationFilters({
       };
       setDepartureFilter(filter);
       onDepartureFilterChange(filter);
+      remember('departure', { ...filter, label: trimmedQuery });
       setDepartureLoading(false);
     } catch (err: unknown) {
       console.error('Geocoding error:', err);
@@ -80,6 +129,7 @@ export function LocationFilters({
     setDepartureFilter(null);
     setDepartureError(null);
     onDepartureFilterChange(null);
+    remember('departure', null);
   };
 
   const handleDepartureInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -101,8 +151,11 @@ export function LocationFilters({
       };
       setDepartureFilter(updatedFilter);
       onDepartureFilterChange(updatedFilter);
+      remember('departure', { ...updatedFilter, label: departureInput.trim() });
     }
   };
+
+  const activeFilterCount = Number(!!departureFilter) + Number(!!destinationFilter);
 
   // Destination handlers
   const handleDestinationSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -133,6 +186,7 @@ export function LocationFilters({
       };
       setDestinationFilter(filter);
       onDestinationFilterChange(filter);
+      remember('destination', { ...filter, label: trimmedQuery });
       setDestinationLoading(false);
     } catch (err: unknown) {
       console.error('Geocoding error:', err);
@@ -146,6 +200,7 @@ export function LocationFilters({
     setDestinationFilter(null);
     setDestinationError(null);
     onDestinationFilterChange(null);
+    remember('destination', null);
   };
 
   const handleDestinationInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -167,15 +222,48 @@ export function LocationFilters({
       };
       setDestinationFilter(updatedFilter);
       onDestinationFilterChange(updatedFilter);
+      remember('destination', { ...updatedFilter, label: destinationInput.trim() });
     }
   };
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 shadow-md border border-gray-200 dark:border-slate-700 mb-6">
-      <div className="flex flex-col sm:flex-row items-start justify-between mb-4 gap-2 sm:gap-4">
-        <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-slate-50">
+      <div
+        className={`flex flex-col sm:flex-row items-start justify-between gap-1 sm:gap-4 sm:mb-4 ${
+          isOpenOnPhone ? 'mb-4' : ''
+        }`}
+      >
+        <h3 className="hidden sm:block text-lg font-semibold text-gray-900 dark:text-slate-50">
           Filter by Location
         </h3>
+        <button
+          type="button"
+          onClick={() => setIsOpenOnPhone((open) => !open)}
+          aria-expanded={isOpenOnPhone}
+          aria-controls={panelId}
+          className="sm:hidden -my-2 flex min-h-11 w-full items-center justify-between text-base font-semibold text-gray-900 dark:text-slate-50"
+        >
+          <span>
+            Filter by location
+            {activeFilterCount > 0 && (
+              <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                {activeFilterCount} on
+              </span>
+            )}
+          </span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            className={`h-5 w-5 text-gray-500 transition-transform ${isOpenOnPhone ? 'rotate-180' : ''}`}
+          >
+            <path
+              fillRule="evenodd"
+              d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
         {ridesFoundLabel && (
           <p role="status" className="text-sm text-gray-600 dark:text-slate-400">
             {ridesFoundLabel}
@@ -183,7 +271,10 @@ export function LocationFilters({
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div
+        id={panelId}
+        className={`${isOpenOnPhone ? 'grid' : 'hidden'} sm:grid grid-cols-1 lg:grid-cols-2 gap-6`}
+      >
         {/* Departure Filter */}
         <div className="space-y-3">
           <label

@@ -86,7 +86,8 @@ const LoggedInNav = () => {
 
   const isActive = (href: string) => {
     if (href === '/community') {
-      return pathname === '/community' && !searchParams.get('view');
+      // Every Community tab, which the page keeps in ?view=, belongs to this link.
+      return pathname === '/community';
     }
     if (href === '/community?view=my-rides') {
       return pathname === '/community' && searchParams.get('view') === 'my-rides';
@@ -97,7 +98,7 @@ const LoggedInNav = () => {
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-slate-950 text-white border-b border-white/10">
       <nav
-        className="container flex items-center justify-between px-4 sm:px-6 lg:px-8 py-4 mx-auto"
+        className="container flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 mx-auto"
         aria-label="Global"
       >
         {/* Logo - responsive sizing */}

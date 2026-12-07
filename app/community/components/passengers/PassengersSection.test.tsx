@@ -57,6 +57,7 @@ jest.mock('../LocationFilters', () => ({
       Filter
     </button>
   ),
+  readStoredLocationFilters: () => ({ departure: null, destination: null }),
 }));
 
 describe('PassengersSection', () => {

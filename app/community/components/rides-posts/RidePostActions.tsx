@@ -47,7 +47,8 @@ export function RidePostActions({
   const bookingStatus = useMyBookingStatus(post.id);
 
   return (
-    <div className="mt-auto pt-4 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
+    // Two columns on phones, with an odd last button (usually View Profile) on its own row.
+    <div className="mt-auto pt-4 border-t border-gray-100 dark:border-slate-800 grid grid-cols-2 gap-2 sm:flex sm:flex-row [&>*:last-child:nth-child(odd)]:col-span-2">
       {isOwner ? (
         <>
           <Link

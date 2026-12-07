@@ -17,6 +17,8 @@ import MyTripsView from '@/components/trips/MyTripsView';
 import { BlockedUsersProvider } from '@/contexts/BlockedUsersContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
+const TAB_IDS = ['driver-rides', 'passenger-rides', 'my-posts', 'my-trips'];
+
 /**
  * The main community page.
  * Displays tabs for finding rides, drivers, and managing user's own posts and trips.
@@ -33,8 +35,18 @@ export default function CommunityPage() {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<string>(() => {
     const view = searchParams.get('view');
-    return view === 'my-posts' ? 'my-posts' : 'driver-rides';
+    return view && TAB_IDS.includes(view) ? view : 'driver-rides';
   });
+
+  // Keep the tab in the address, so Back from a profile or ride returns to it.
+  const selectTab = (tabId: string) => {
+    setActiveTab(tabId);
+    window.history.replaceState(
+      null,
+      '',
+      tabId === 'driver-rides' ? '/community' : `/community?view=${tabId}`
+    );
+  };
 
   if (authLoading || dataLoading) {
     return (
@@ -96,7 +108,8 @@ export default function CommunityPage() {
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => selectTab(tab.id)}
+                  aria-pressed={activeTab === tab.id}
                   className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-200 text-sm sm:text-base ${
                     activeTab === tab.id
                       ? 'bg-linear-to-r from-blue-500 to-cyan-400 text-white shadow-md'
