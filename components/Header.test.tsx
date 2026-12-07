@@ -98,6 +98,25 @@ describe('Header', () => {
     expect(mobileMenuContainer).toHaveClass('hidden');
   });
 
+  it('keeps keyboard focus in the open menu and returns it to the menu button on Escape', () => {
+    render(<Header />);
+    const openButton = screen.getByRole('button', { name: 'Open main menu' });
+    fireEvent.click(openButton);
+
+    const menu = screen.getByRole('dialog', { name: 'Main menu' });
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('a[href], button'));
+    expect(document.activeElement).toBe(items[0]);
+
+    // Tab from the last control wraps to the first instead of leaving the menu.
+    items[items.length - 1].focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(items[0]);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(menu.closest('.relative.z-50')).toHaveClass('hidden');
+    expect(document.activeElement).toBe(openButton);
+  });
+
   it('closes the mobile menu when search parameters change', () => {
     const { rerender } = render(<Header />);
 

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import OptimizedImage from './ui/OptimizedImage';
 import ButtonSignin from './ButtonSignin';
 const logo = '/icon.png';
 import config from '@/config';
+import { useMenuKeyboard } from '@/hooks/useMenuKeyboard';
 
 const cta = <ButtonSignin extraStyle="btn-primary" />;
 
@@ -30,6 +31,9 @@ const Header = ({ transparent = false }: HeaderProps) => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  useMenuKeyboard(isOpen, setIsOpen, menuPanelRef, menuButtonRef);
   // The white text is only readable over the dark hero, so go solid once the page scrolls.
   const scrolled = useSyncExternalStore(subscribeToScroll, isScrolled, isScrolledOnServer);
   const overlay = transparent && !scrolled;
@@ -85,6 +89,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
           {cta}
           <div className="flex lg:hidden">
             <button
+              ref={menuButtonRef}
               type="button"
               className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-white"
               onClick={() => setIsOpen(true)}
@@ -114,6 +119,10 @@ const Header = ({ transparent = false }: HeaderProps) => {
       {/* Mobile menu */}
       <div id="public-mobile-menu" className={`relative z-50 ${isOpen ? '' : 'hidden'}`}>
         <div
+          ref={menuPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Main menu"
           className={`fixed top-0 right-0 z-10 h-dvh w-full px-4 sm:px-6 lg:px-8 py-4 overflow-y-auto
           bg-slate-950 sm:max-w-sm sm:ring-1 sm:ring-white/10
           transform origin-right transition ease-in-out duration-300`}

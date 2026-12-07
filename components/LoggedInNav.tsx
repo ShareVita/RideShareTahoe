@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useMenuKeyboard } from '@/hooks/useMenuKeyboard';
 import { useUser } from '@/components/providers/SupabaseUserProvider';
 import config from '@/config';
 import dynamic from 'next/dynamic';
@@ -54,6 +55,9 @@ const LoggedInNav = () => {
   const pathname = usePathname();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  useMenuKeyboard(isOpen, setIsOpen, menuPanelRef, menuButtonRef);
   const { signOut } = useUser();
   const { unreadCount, hasUnreadMessages } = useUnreadMessages();
   const { data: profile } = useUserProfile();
@@ -126,6 +130,7 @@ const LoggedInNav = () => {
           <button
             type="button"
             className="relative -m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-slate-300 hover:text-white"
+            ref={menuButtonRef}
             onClick={() => setIsOpen(true)}
             aria-expanded={isOpen}
             aria-controls="authenticated-mobile-menu"
@@ -202,6 +207,10 @@ const LoggedInNav = () => {
       {/* Mobile menu */}
       <div id="authenticated-mobile-menu" className={`relative z-50 ${isOpen ? '' : 'hidden'}`}>
         <div
+          ref={menuPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Main menu"
           className={`fixed top-0 right-0 z-10 h-dvh w-full px-4 sm:px-6 lg:px-8 py-4 overflow-y-auto bg-slate-950 sm:max-w-sm sm:ring-1 sm:ring-white/10 transform origin-right transition ease-in-out duration-300`}
         >
           {/* Logo on small screens */}
