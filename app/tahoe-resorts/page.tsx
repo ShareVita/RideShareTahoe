@@ -4,7 +4,7 @@ import { getSEOTags } from '@/libs/seo';
 export const metadata = getSEOTags({
   title: 'Tahoe Ski Resorts & Carpool Routes Guide | RideShareTahoe',
   description:
-    'Every Lake Tahoe ski resort with drive times from San Francisco, Oakland, Sacramento and Reno, which pass gets you in, 2025-26 parking rules and carpool discounts, chain control basics, and the pickup spots carpoolers use.',
+    'Every Lake Tahoe ski resort with drive times from San Francisco, Oakland, Sacramento and Reno, which pass gets you in, 2026-27 parking rules and carpool discounts, chain control basics, and the pickup spots carpoolers use.',
   canonicalUrlRelative: '/tahoe-resorts',
   keywords: [
     'tahoe ski resorts',
@@ -48,8 +48,8 @@ const RESORTS: Resort[] = [
     driveTimes: 'San Francisco about 3 h 30 (197 mi) · Oakland 3 h 15 · Sacramento 2 h · Reno 1 h',
     pass: 'Ikon Pass',
     parking:
-      'Reservations are required in every lot on Saturdays, Sundays and holidays. Cars with four or more people can book a Carpool 4+ reservation, and the driver gets a $20 resort voucher at check-in. Reservations open online each Tuesday at noon for the coming weekend.',
-    why: 'The single best reason to fill a car: a reservation, a voucher, and no circling the lot.',
+      'Reservations are required in every lot on Saturdays, Sundays and select holidays from December 5 to April 11, and parking after 1 pm needs none. Free reservations for the coming weekend open each Tuesday, half at noon and half at 7 pm; paid ones are $30. Cars with four or more people can book Carpool 4+ reservations, which open Tuesdays at noon, and the driver gets a $20 resort voucher. Everyone needs a new parking account this season.',
+    why: 'The single best reason to fill a car: reservations set aside for carpools, a voucher, and no circling the lot.',
   },
   {
     name: 'Northstar California',
@@ -59,7 +59,7 @@ const RESORTS: Resort[] = [
       'San Francisco about 3 h 30 · Oakland 3 h 20 (190 mi) · Sacramento 1 h 50 · Reno 50 min',
     pass: 'Epic Pass',
     parking:
-      'The Village View lots need a reservation on weekends and peak days from 7 am to 1 pm: free with four or more in the car, $20 with three or fewer. The Castle Peak lots are free every day with a shuttle, and the paid Preferred lot is $25 on weekdays and $50 on weekends.',
+      'From December 12, the Village View lots need a reservation on weekends and peak days from 7 to 11:30 am: free with four or more in the car, $20 with three or fewer, and free for everyone after 11:30. The Castle Peak lots are free every day with no reservation, with a free shuttle on weekends. The paid Preferred lot is $25 on weekdays and $50 on weekends and peak days.',
     why: 'Closest big resort to I-80 after the Donner Summit hills, and a carpool parks free.',
   },
   {
@@ -71,7 +71,7 @@ const RESORTS: Resort[] = [
       'Sacramento about 2 h (103 mi) · San Francisco 3 h 45 · Oakland 3 h 30 · Reno 1 h 15',
     pass: 'Epic Pass',
     parking:
-      'California Lodge is free all week with a shuttle to the gondola in Heavenly Village. The California Base lot needs a reservation and charges cars with three or fewer people before 11:30 am on weekends and peak days, then goes free after 11:30. Stagecoach Lodge is free but small.',
+      'From December 12, the California Lodge lot needs a reservation on weekends, holidays and peak days. Before 11:30 am it is $20 for cars with three or fewer people and free with four or more; after 11:30, and on other weekdays, it is free. A free shuttle runs from California Lodge to the gondola in Heavenly Village. Stagecoach and Boulder lodges are free, and Stagecoach fills early.',
     why: 'Carpools can drop riders in the village for the gondola and skip resort parking entirely.',
   },
   {
@@ -82,7 +82,7 @@ const RESORTS: Resort[] = [
     driveTimes: 'Sacramento about 2 h · San Francisco 3 h 45 · Oakland 3 h 30 · Reno 1 h 45',
     pass: 'Epic Pass',
     parking:
-      'Reservations are required in all lots on weekends and peak days until noon. Lower 7, Kirkwood Meadows Drive and the Kirkwood Inn lots are free with a reservation. The paid lots are $20 for three or fewer people and free for four or more, still with a reservation.',
+      'Reservations are required in all lots on weekends and peak days until noon, December 12 to April 4. Lower 7, Kirkwood Meadows Drive and the Kirkwood Inn lots are free with a reservation. The paid lots are $20 for three or fewer people and free for four or more, still with a reservation. A missed reservation costs $50.',
     why: 'Highest, snowiest, most chain controls, longest solo drive. Exactly the trip you want company for.',
   },
   {
@@ -92,7 +92,7 @@ const RESORTS: Resort[] = [
     driveTimes: 'San Francisco about 3 h 15 · Oakland 3 h · Sacramento 1 h 30 · Reno 50 min',
     pass: 'Own season pass; two days each on the Mountain Collective',
     parking:
-      'Two lots: the Village gondola garage and the Judah base. Both fill on storm weekends. Sugar Bowl sells a preferred parking add-on to passholders, and a new Village gondola is planned for the 2026-27 season.',
+      'All parking is at the Main Lodge until the new Village Gondola opens, which the resort is aiming for in January. The Main Lodge upper lot is $35 a day on weekends and peak days and free for cars with three or more passengers. Passholders can add a preferred parking pass.',
     why: 'The first real resort you reach from the Bay, which saves 30 to 45 minutes over the lake.',
   },
   {
@@ -104,7 +104,7 @@ const RESORTS: Resort[] = [
       'Reno about 35 min (24 mi) · Sacramento 2 h 30 · Oakland 3 h 45 · San Francisco 4 h',
     pass: 'Own season pass, independent',
     parking:
-      'Free lots at both the Main and Slide bases. No lodging at the base, so nearly everyone day-trips.',
+      'Free lots at both the Main and Winters Creek bases. No lodging at the base, so nearly everyone day-trips.',
     why: 'Highest base in Tahoe at about 8,260 feet, so the snow holds when lake-level resorts go soft. The Reno carpool default.',
   },
   {
@@ -113,8 +113,9 @@ const RESORTS: Resort[] = [
     getThere: 'I-80, exit, you are in the lot.',
     driveTimes: 'San Francisco about 3 h · Oakland 2 h 50 · Sacramento 1 h 25 · Reno 55 min',
     pass: 'Own season pass (POWDR)',
-    parking: 'Free lots at the base.',
-    why: 'Night skiing until 8 pm, the only resort at Tahoe with it, which makes an after-work Friday carpool realistic.',
+    parking:
+      'In winter, parking is for Boreal and Woodward guests. Buy your lift ticket online ahead, since guests without one may pay to park.',
+    why: 'Lifts run until 8 pm every day, which makes an after-work Friday carpool realistic.',
   },
   {
     name: 'Sierra-at-Tahoe',
@@ -123,7 +124,7 @@ const RESORTS: Resort[] = [
     driveTimes: 'Sacramento about 1 h 45 · San Francisco 3 h 30 · Oakland 3 h 15 · Reno 1 h 30',
     pass: 'Ikon Pass',
     parking:
-      'Five free first-come lots. The only paid spot is a preferred zone at the top of Lot C for $35. A free South Shore shuttle runs from the Stateline transit center once or twice a day.',
+      'New this season: parking on weekends and holidays from December 19 to April 4 needs a reservation until noon. It is free for Sierra passholders and cars with four or more people, and $25 otherwise, including for Ikon Pass holders. The resort runs no shuttle from South Lake Tahoe.',
     why: 'Skip South Lake traffic entirely, and the only Ikon resort on the south side.',
   },
   {
@@ -133,7 +134,7 @@ const RESORTS: Resort[] = [
     driveTimes: 'San Francisco about 4 h · Oakland 3 h 45 · Sacramento 2 h 15 · Reno 1 h 10',
     pass: 'Own season pass and day tickets',
     parking: 'Small lots right on the highway, so early arrival matters.',
-    why: 'Reopened in December 2025 after a season closed, and stays open to the public alongside new memberships. The lake views from the chairs are the whole point.',
+    why: 'Reopened in December 2025 after a closed season, and opens to the public again on December 11 this season, weather permitting. The lake views from the chairs are the whole point.',
   },
   {
     name: 'Diamond Peak',
@@ -141,8 +142,8 @@ const RESORTS: Resort[] = [
     getThere:
       'From Reno, NV-431 over Mt. Rose Summit. From Truckee, CA-267 to Kings Beach then NV-28.',
     driveTimes: 'Reno about 45 min · Sacramento 2 h 20 · Oakland 3 h 45 · San Francisco 4 h',
-    pass: 'Own season pass with bonus days at about 50 partner hills',
-    parking: 'Free, with an optional paid slope-side lot on weekends.',
+    pass: 'Own season pass with bonus days at about 15 partner resorts',
+    parking: 'Free, with paid slope-side parking for $30 on weekends and $40 on peak days.',
     why: 'Community-owned by the Incline Village district, quiet on powder days when the big names are mobbed.',
   },
   {
@@ -150,8 +151,9 @@ const RESORTS: Resort[] = [
     where: 'Truckee and Donner Summit',
     getThere: 'I-80 to the Donner Pass Road exits.',
     driveTimes: 'San Francisco about 3 h to 3 h 15 · Sacramento 1 h 30 · Reno 45 min to 1 h',
-    pass: 'Tahoe Donner and Soda Springs sell their own passes. Donner Ski Ranch joined the Indy Pass for 2025-26.',
-    parking: 'Free at all three.',
+    pass: 'Tahoe Donner and Soda Springs sell their own passes. Donner Ski Ranch is on the Indy Pass this season.',
+    parking:
+      'Donner Ski Ranch parks free all season. Tahoe Donner has five lots with a shuttle to the lodge. Soda Springs parks free, but only with a ticket or pass bought online in advance.',
     why: 'The hills to learn on, bring kids to, or go tubing. Cheap tickets and the shortest drives from the Bay.',
   },
 ];
@@ -170,7 +172,7 @@ const ORIGINS: Origin[] = [
       'Bay Bridge to I-80 east. For the south shore, stay on I-80 to Sacramento and take US-50.',
     spots:
       'Sports Basement Presidio or Bryant Street, Civic Center and Embarcadero BART, the Safeway lot in the Marina.',
-    tip: 'The Bay Bridge is $8.50 in 2026. Leaving before 5:30 am Saturday or after 8 pm Friday avoids the crawl through Vacaville. The Solano I-80 express lanes need three people in the car, 5 am to 8 pm every day, so a full carpool rides them legally.',
+    tip: 'The Bay Bridge toll goes from $8.50 to $9 with FasTrak on January 1, 2027. Leaving before 5:30 am Saturday or after 8 pm Friday avoids the crawl through Vacaville. The Solano I-80 express lanes run 5 am to 8 pm every day and are free for three or more people with a FasTrak Flex tag set to 3+.',
   },
   {
     city: 'Oakland, Berkeley and the East Bay',
@@ -232,7 +234,7 @@ export default function TahoeResortsPage() {
             </a>{' '}
             for the Mt. Rose Highway before you leave. Parking programs and pass partners change
             every season, so treat the resort&apos;s own site as the final word. Everything below
-            was checked in October 2026.
+            was checked in December 2026.
           </p>
         </div>
 
@@ -307,20 +309,22 @@ export default function TahoeResortsPage() {
           aria-labelledby="carpool-parking"
         >
           <h2 id="carpool-parking" className="text-2xl font-bold text-gray-900 mb-4">
-            The 2025-26 rule that makes carpooling pay for itself
+            The 2026-27 rule that makes carpooling pay for itself
           </h2>
           <div className="space-y-4 text-gray-700">
             <p>
-              Four of the biggest resorts now price parking by how many people are in the car.
-              Palisades requires a weekend reservation in every lot and gives Carpool 4+ cars their
-              own reservation plus a $20 voucher. Northstar&apos;s Village View lots are free with
-              four or more and $20 with three or fewer. Kirkwood&apos;s paid lots work the same way.
-              Heavenly charges cars with three or fewer at the California Base lot before 11:30 am.
+              Most of the big resorts now price weekend parking by how many people are in the car.
+              Palisades requires a reservation in every lot and sets some aside for Carpool 4+ cars,
+              whose drivers get a $20 voucher. Northstar&apos;s Village View lots, Kirkwood&apos;s
+              paid lots and Heavenly&apos;s California Lodge are free with four or more and $20 with
+              three or fewer. Sierra-at-Tahoe&apos;s new reservations are free with four and $25
+              without. Sugar Bowl&apos;s paid upper lot is free with three or more passengers.
             </p>
             <p>
               In other words, a driver who posts three open seats on this site is not just covering
-              gas. On a Saturday at Northstar or Kirkwood the car parks free instead of paying $20,
-              and at Palisades it gets a guaranteed spot and lunch money. Say so in your post.
+              gas. On a Saturday morning at Northstar, Heavenly or Kirkwood the car parks free
+              instead of paying $20, at Sierra-at-Tahoe it saves $25, and at Palisades it gets
+              carpool reservations and lunch money. Say so in your post.
             </p>
           </div>
         </section>
@@ -357,7 +361,7 @@ export default function TahoeResortsPage() {
             Resort by resort
           </h2>
           <p className="text-gray-600 mb-6">
-            North shore first, then south, then around the lake. Parking details are the 2025-26
+            North shore first, then south, then around the lake. Parking details are the 2026-27
             season rules as published by each resort.
           </p>
           <div className="space-y-6">
@@ -419,7 +423,7 @@ export default function TahoeResortsPage() {
             Sources
           </h2>
           <p className="text-sm text-gray-600 mb-3">
-            Checked October 2026. If a resort changes its rules mid-season, their page wins.
+            Checked December 2026. If a resort changes its rules mid-season, their page wins.
           </p>
           <ul className="list-disc list-inside text-sm text-blue-700 space-y-1">
             <li>
@@ -464,22 +468,22 @@ export default function TahoeResortsPage() {
             </li>
             <li>
               <a
-                href="https://www.kirkwood.com/explore-the-resort/about-the-resort/parking.aspx"
+                href="https://www.kirkwood.com/explore-the-resort/about-the-resort/getting-here.aspx"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline"
               >
-                Kirkwood parking
+                Kirkwood getting here and parking
               </a>
             </li>
             <li>
               <a
-                href="https://sierraattahoe.com/getting-here/"
+                href="https://sierraattahoe.com/parking/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline"
               >
-                Sierra-at-Tahoe getting here
+                Sierra-at-Tahoe parking reservations
               </a>
             </li>
             <li>
@@ -490,6 +494,16 @@ export default function TahoeResortsPage() {
                 className="underline"
               >
                 Sugar Bowl directions and parking
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.sugarbowl.com/village-gondola-update"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                Sugar Bowl Village Gondola update
               </a>
             </li>
             <li>
@@ -514,12 +528,12 @@ export default function TahoeResortsPage() {
             </li>
             <li>
               <a
-                href="https://www.bayareafastrak.org/en/cms/news-detail-article30.shtml"
+                href="https://mtc.ca.gov/news/toll-increase-tap-2027-seven-bay-area-bridges"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline"
               >
-                Bay Area FasTrak: 2026 toll and carpool changes
+                MTC: bridge tolls rise January 1, 2027
               </a>
             </li>
             <li>
