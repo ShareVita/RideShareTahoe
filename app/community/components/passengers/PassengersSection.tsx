@@ -5,13 +5,16 @@ import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
 import { fetchPassengerRides } from '@/libs/community/ridesData';
 import { PassengerPostCard } from '../passengers-posts/PassengerPostCard';
 import { PaginationControls } from '../PaginationControls';
-import { LocationFilters } from '../LocationFilters';
+import { LocationFilters, readStoredLocationFilters } from '../LocationFilters';
 import { PassengersLoading } from './PassengersLoading';
 import { SectionEmpty } from '../common/SectionEmpty';
 import { SectionError } from '../common/SectionError';
 import { PASSENGERS_PAGE_SIZE } from '../../constants';
 import type { RidePostType, ProfileType, LocationFilterType } from '../../types';
 import PostDetailModal from '@/app/community/components/PostDetailModal';
+
+/** Keeps this list's location filters for the visit, so Back from a profile restores them. */
+const FILTERS_KEY = 'community-filters:passengers';
 
 interface PassengersSectionProps {
   user: { id: string } | null;
@@ -43,8 +46,13 @@ export function PassengersSection({
 
   const [currentPage, setCurrentPage] = useState(initialPage);
 
-  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(null);
-  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(null);
+  // Start with the filters applied earlier this visit, so Back from a profile keeps them.
+  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(
+    () => readStoredLocationFilters(FILTERS_KEY).departure
+  );
+  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(
+    () => readStoredLocationFilters(FILTERS_KEY).destination
+  );
 
   const loadRides = useCallback(async () => {
     setLoading(true);
@@ -92,6 +100,7 @@ export function PassengersSection({
       <LocationFilters
         onDepartureFilterChange={setDepartureFilter}
         onDestinationFilterChange={setDestinationFilter}
+        storageKey={FILTERS_KEY}
         ridesFoundLabel={loading ? 'Loading requests...' : error ? undefined : ridesFoundLabel}
       />
 
@@ -115,7 +124,7 @@ export function PassengersSection({
           actionLink={hasFilters ? undefined : '/rides/post'}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:auto-rows-fr gap-6">
           {rides.map((post) => (
             <PassengerPostCard
               key={post.id}

@@ -6,7 +6,7 @@ import {
   type FetchAllRidesResponse,
   type CommunitySupabaseClient,
 } from '@/libs/community/ridesData';
-import { LocationFilters } from './LocationFilters';
+import { LocationFilters, readStoredLocationFilters } from './LocationFilters';
 import { RidePostCard } from './rides-posts/RidePostCard';
 import { PaginationControls } from './PaginationControls';
 import { SectionEmpty } from './common/SectionEmpty';
@@ -14,6 +14,9 @@ import { SectionError } from './common/SectionError';
 import { RIDES_PAGE_SIZE } from '../constants';
 import type { RidePostType, CommunityUser, LocationFilterType, ProfileType } from '../types';
 import PostDetailModal from '@/app/community/components/PostDetailModal';
+
+/** Keeps this list's location filters for the visit, so Back from a profile restores them. */
+const FILTERS_KEY = 'community-filters:drivers';
 
 interface RidesTabProps {
   user: CommunityUser | null;
@@ -46,8 +49,13 @@ export function RidesTab({
   const [selectedPost, setSelectedPost] = useState<RidePostType | null>(null);
 
   // Location filter state
-  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(null);
-  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(null);
+  // Start with the filters applied earlier this visit, so Back from a profile keeps them.
+  const [departureFilter, setDepartureFilter] = useState<LocationFilterType | null>(
+    () => readStoredLocationFilters(FILTERS_KEY).departure
+  );
+  const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(
+    () => readStoredLocationFilters(FILTERS_KEY).destination
+  );
 
   // Group round trips together
   const groupedRides = useMemo(() => {
@@ -199,7 +207,7 @@ export function RidesTab({
 
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:auto-rows-fr gap-6">
           {groupedRides.map((post) => (
             <RidePostCard
               key={post.id}
@@ -243,6 +251,7 @@ export function RidesTab({
         <LocationFilters
           onDepartureFilterChange={setDepartureFilter}
           onDestinationFilterChange={setDestinationFilter}
+          storageKey={FILTERS_KEY}
           ridesFoundLabel={loading ? 'Loading rides...' : error ? undefined : ridesFoundLabel}
         />
         {renderRidesSection()}

@@ -86,8 +86,8 @@ export function RidePostCard({
       >
         {/* Header */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 mb-4">
-          <div className="min-w-0 min-h-20">
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white line-clamp-1">
+          <div className="min-w-0 md:min-h-21">
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white line-clamp-2">
               {post.title || 'Untitled Ride'}
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-1 min-h-6">
@@ -130,7 +130,7 @@ export function RidePostCard({
               </span>
             )}
           </div>
-          <div className="col-span-2 min-h-9 text-xs text-gray-500 dark:text-gray-400">
+          <div className="col-span-2 md:min-h-9 text-xs text-gray-500 dark:text-gray-400">
             {departureDateLabel ?? 'Date TBD'}
             {departureTimeLabel && ` · ${departureTimeLabel}`}
             {hasReturnInfo && (

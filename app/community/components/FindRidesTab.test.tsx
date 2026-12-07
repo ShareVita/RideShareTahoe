@@ -61,6 +61,8 @@ describe('RidesTab', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // Applied filters are kept for the visit; start each test unfiltered.
+    sessionStorage.clear();
     (geocodeLocation as jest.Mock).mockResolvedValue({ lat: 10, lng: 20 });
     globalThis.HTMLElement.prototype.scrollIntoView = jest.fn();
   });
