@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getSEOTags } from '@/libs/seo';
 import config from '@/config';
 import LEGAL from '@/lib/legal';
+import LegalDocument from '@/components/LegalDocument';
 
 export const metadata = getSEOTags({
   title: `Privacy Policy | ${config.appName}`,
@@ -29,10 +30,7 @@ const PrivacyPolicy = () => {
         </Link>
         <h1 className="text-3xl font-extrabold pb-6">Privacy Policy for {config.appName}</h1>
 
-        <pre
-          className="leading-relaxed whitespace-pre-wrap font-sans text-slate-700 dark:text-slate-300 text-sm"
-          style={{ fontFamily: 'sans-serif' }}
-        >
+        <LegalDocument>
           {`Last Updated: January 1, 2026
 
 Thank you for visiting RideShareTahoe ("we," "us," or "our"). This Privacy Policy outlines how we collect, use, and protect your personal and non-personal information when you use our website located at https://ridesharetahoe.com (the "Website").
@@ -160,7 +158,7 @@ Support: ${LEGAL.contact.support}
 For all other inquiries, please visit our Contact Us page on the Website.
 
 By using RideShareTahoe, you consent to the terms of this Privacy Policy.`}
-        </pre>
+        </LegalDocument>
       </div>
     </main>
   );
