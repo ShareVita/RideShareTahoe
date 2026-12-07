@@ -88,7 +88,7 @@ export default function VehicleForm({
             id="make"
             type="text"
             {...register('make')}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-600 min-h-11 px-3 py-2.5 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             placeholder="e.g. Toyota"
           />
           {errors.make && (
@@ -107,7 +107,7 @@ export default function VehicleForm({
             id="model"
             type="text"
             {...register('model')}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-600 min-h-11 px-3 py-2.5 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             placeholder="e.g. Camry"
           />
           {errors.model && (
@@ -126,7 +126,7 @@ export default function VehicleForm({
             id="year"
             type="number"
             {...register('year', { valueAsNumber: true })}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-600 min-h-11 px-3 py-2.5 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           />
           {errors.year && (
             <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.year.message}</p>
@@ -144,7 +144,7 @@ export default function VehicleForm({
             id="color"
             type="text"
             {...register('color')}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-600 min-h-11 px-3 py-2.5 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             placeholder="e.g. Silver"
           />
           {errors.color && (
@@ -200,7 +200,7 @@ export default function VehicleForm({
             id="license_plate"
             type="text"
             {...register('license_plate')}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-600 min-h-11 px-3 py-2.5 bg-white dark:bg-slate-700 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             placeholder="e.g. ABC-123"
           />
           {errors.license_plate && (

@@ -79,8 +79,11 @@ export default function EditRidePage({ params }: Readonly<{ params: Promise<{ id
           'Ride updated. One or more locations could not be mapped, so it will not appear in those location-filtered searches. Edit the locations to try again.',
           { duration: 10000 }
         );
+      } else {
+        toast.success('Ride updated');
       }
-      router.push(`/community/`); // Redirect to community/my rides eventually
+      // Back to the member's own posts, where the edited ride is.
+      router.push('/community?view=my-posts');
       router.refresh();
     } catch (err) {
       console.error('Error updating ride:', err);
