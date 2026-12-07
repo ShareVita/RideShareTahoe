@@ -21,39 +21,37 @@ export default function ScrollSpyToc({ sections }: Readonly<ScrollSpyTocProps>) 
   const [activeId, setActiveId] = useState<string>('');
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries: IntersectionObserverEntry[]) => {
-        // Find the entry with the highest intersection ratio
-        let maxRatio = 0;
-        let maxEntry: IntersectionObserverEntry | undefined;
+    const headings = sections
+      .map(({ id }) => document.getElementById(id))
+      .filter((heading): heading is HTMLElement => heading !== null);
+    let frame = 0;
 
-        entries.forEach((entry) => {
-          if (entry.intersectionRatio > maxRatio) {
-            maxRatio = entry.intersectionRatio;
-            maxEntry = entry;
-          }
-        });
-
-        if (maxEntry !== undefined && maxEntry.intersectionRatio > 0.1) {
-          setActiveId(maxEntry.target.id);
-        }
-      },
-      {
-        rootMargin: '-20% 0px -70% 0px',
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+    // The section being read is the last one whose heading has passed the top quarter of the
+    // screen. Comparing heading positions works for long sections, which never fill enough of
+    // an observer's band to count as visible.
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight / 4;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let current = headings[0]?.id ?? '';
+      for (const heading of headings) {
+        if (atBottom || heading.getBoundingClientRect().top <= line) current = heading.id;
+        else break;
       }
-    );
+      setActiveId(current);
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(update);
+    };
 
-    // Observe all sections
-    sections.forEach(({ id }) => {
-      const element = document.getElementById(id);
-      if (element) {
-        observer.observe(element);
-      }
-    });
-
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     return () => {
-      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
     };
   }, [sections]);
 
@@ -69,7 +67,7 @@ export default function ScrollSpyToc({ sections }: Readonly<ScrollSpyTocProps>) 
   };
 
   return (
-    <div className="hidden md:block md:sticky md:top-6 bg-white rounded-xl shadow-lg p-6">
+    <div className="hidden md:block md:sticky md:top-24 bg-white rounded-xl shadow-lg p-6">
       <h3 className="text-lg font-semibold text-gray-900 mb-4">📋 Table of Contents</h3>
       <nav aria-label="Table of contents">
         <ul className="space-y-2">
