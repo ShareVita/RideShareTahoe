@@ -140,13 +140,28 @@ describe('sendEmail', () => {
 
   // --- Error Handling ---
   describe('Error Handling', () => {
-    it('should throw an error and log the message on Resend failure', async () => {
-      const resendError = new Error('Invalid API Key');
+    it("throws an Error naming Resend's reason, not the plain object Resend returns", async () => {
+      // Resend reports failures as a plain object, not an Error, so callers used to record
+      // "Unknown error" when the daily quota ran out.
+      const resendError = {
+        name: 'daily_quota_exceeded',
+        message: 'You have reached your daily email sending quota.',
+        statusCode: 429,
+      };
       mockResendSend.mockResolvedValue({ data: null, error: resendError });
 
-      await expect(resendModule.sendEmail(mockParams)).rejects.toThrow(resendError);
+      const failure = await resendModule.sendEmail(mockParams).catch((error: unknown) => error);
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Error sending email:', resendError.message);
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as Error).message).toBe(
+        'daily_quota_exceeded: You have reached your daily email sending quota.'
+      );
+      expect((failure as Error).cause).toBe(resendError);
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        'Error sending email:',
+        resendError.name,
+        resendError.message
+      );
     });
   });
 
