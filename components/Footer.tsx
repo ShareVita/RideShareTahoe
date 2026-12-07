@@ -10,9 +10,9 @@ const Footer = () => {
     <footer className="bg-slate-950 text-white border-t border-white/10">
       <div className="max-w-7xl mx-auto px-8 py-16">
         {/* Top section with three columns */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-8 md:gap-8 mb-8">
           {/* Left Column - Brand Information */}
-          <div className="text-center md:text-left">
+          <div className="col-span-2 md:col-span-1 text-center md:text-left">
             <h3 className="text-2xl font-bold mb-4 text-white">RideShareTahoe</h3>
             <p className="text-sm mb-4 text-slate-400">
               Free carpool matching for trips between the Bay Area, Sacramento, Reno and Lake Tahoe.
@@ -20,12 +20,12 @@ const Footer = () => {
             </p>
             <p className="text-sm text-slate-500">© 2026 ShareVita. All rights reserved.</p>
             {/* Social Media Links */}
-            <div className="flex gap-4 mt-4 justify-center md:justify-start">
+            <div className="flex gap-1 mt-2 justify-center md:justify-start md:-ml-3">
               <a
                 href="https://www.linkedin.com/company/ridesharetahoe"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex size-11 items-center justify-center text-slate-400 hover:text-white transition-colors"
                 aria-label="LinkedIn"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -36,7 +36,7 @@ const Footer = () => {
                 href="https://www.instagram.com/ridesharetahoe/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex size-11 items-center justify-center text-slate-400 hover:text-white transition-colors"
                 aria-label="Instagram"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -47,7 +47,7 @@ const Footer = () => {
                 href="https://www.facebook.com/people/Ridesharetahoe/61585689170017/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex size-11 items-center justify-center text-slate-400 hover:text-white transition-colors"
                 aria-label="Facebook"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -58,7 +58,7 @@ const Footer = () => {
                 href="https://www.tiktok.com/@ridesharetahoe"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex size-11 items-center justify-center text-slate-400 hover:text-white transition-colors"
                 aria-label="TikTok"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -71,47 +71,59 @@ const Footer = () => {
           {/* Middle Column - Quick Links */}
           <div className="text-center md:text-left">
             <h3 className="text-xl font-bold mb-4 text-white">Quick Links</h3>
-            <div className="flex flex-col gap-2 text-sm">
-              <Link href="/" className="text-slate-400 hover:text-white transition-colors">
+            <div className="flex flex-col text-sm">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Home
               </Link>
-              <Link href="/community" className="text-slate-400 hover:text-white transition-colors">
+              <Link
+                href="/community"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Community
               </Link>
               <Link
                 href="/rides/find"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Find a Ride
               </Link>
               <Link
                 href="/rides/post"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Post a Ride
               </Link>
-              <Link href="/messages" className="text-slate-400 hover:text-white transition-colors">
+              <Link
+                href="/messages"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Messages
               </Link>
               <Link
                 href="/tahoe-transportation"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Transit Guide
               </Link>
               <Link
                 href="/tahoe-resorts"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Resorts & Routes
               </Link>
               <Link
                 href="/how-to-use#cost-sharing"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Cost Sharing Guide
               </Link>
-              <Link href="/our-story" className="text-slate-400 hover:text-white transition-colors">
+              <Link
+                href="/our-story"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 About Us
               </Link>
             </div>
@@ -120,26 +132,35 @@ const Footer = () => {
           {/* Right Column - Legal */}
           <div className="text-center md:text-left">
             <h3 className="text-xl font-bold mb-4 text-white">Legal</h3>
-            <div className="flex flex-col gap-2 text-sm">
-              <Link href="/tos" className="text-slate-400 hover:text-white transition-colors">
+            <div className="flex flex-col text-sm">
+              <Link
+                href="/tos"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Terms of Service
               </Link>
               <Link
                 href="/privacy-policy"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Privacy Policy
               </Link>
               <Link
                 href="/community-guidelines"
-                className="text-slate-400 hover:text-white transition-colors"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
               >
                 Community Guidelines
               </Link>
-              <Link href="/safety" className="text-slate-400 hover:text-white transition-colors">
+              <Link
+                href="/safety"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Safety Guidelines
               </Link>
-              <Link href="/faq" className="text-slate-400 hover:text-white transition-colors">
+              <Link
+                href="/faq"
+                className="inline-flex min-h-11 items-center justify-center md:justify-start text-slate-400 hover:text-white transition-colors"
+              >
                 Help & FAQ
               </Link>
             </div>

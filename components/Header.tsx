@@ -54,7 +54,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
         {/* Logo */}
         <div className="flex lg:flex-1">
           <Link
-            className="flex items-center gap-2 shrink-0"
+            className="flex min-h-11 items-center gap-2 shrink-0"
             href="/"
             title={`${config.appName} homepage`}
           >
@@ -121,7 +121,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
           {/* Logo (mobile) */}
           <div className="flex items-center justify-between">
             <Link
-              className="flex items-center gap-2 shrink-0"
+              className="flex min-h-11 items-center gap-2 shrink-0"
               title={`${config.appName} homepage`}
               href="/"
             >
@@ -139,7 +139,7 @@ const Header = ({ transparent = false }: HeaderProps) => {
             </Link>
             <button
               type="button"
-              className="-m-2.5 rounded-md p-2.5 text-white"
+              className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-white"
               onClick={() => setIsOpen(false)}
             >
               <span className="sr-only">Close menu</span>
@@ -162,14 +162,14 @@ const Header = ({ transparent = false }: HeaderProps) => {
               <div className="flex flex-col gap-y-2 items-start">
                 <Link
                   href="/rides/find"
-                  className="text-white font-medium py-2"
+                  className="text-white font-medium py-2.5"
                   onClick={() => setIsOpen(false)}
                 >
                   Find a Ride
                 </Link>
                 <Link
                   href="/tahoe-transportation"
-                  className="text-white font-medium py-2"
+                  className="text-white font-medium py-2.5"
                   onClick={() => setIsOpen(false)}
                 >
                   Transit Guide

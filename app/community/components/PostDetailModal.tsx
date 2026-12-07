@@ -251,31 +251,33 @@ export default function PostDetailModal({
 
                 {/* Owner Info (if not owner) */}
                 {!isOwner && post.owner && (
-                  <div className="flex items-center space-x-3 mb-4 pt-4 border-t border-gray-100 dark:border-slate-800">
-                    <Link href={`/profile/${post.owner.id}`} className="shrink-0">
+                  <div className="mb-4 pt-4 border-t border-gray-100 dark:border-slate-800">
+                    {/* One link for photo and name: a 44 px target and a single Tab stop. */}
+                    <Link
+                      href={`/profile/${post.owner.id}`}
+                      className="group inline-flex min-h-11 items-center gap-3 text-sm"
+                    >
                       {post.owner.profile_photo_url ? (
                         <Image
                           src={post.owner.profile_photo_url}
-                          alt={`${post.owner.first_name} ${post.owner.last_name}`}
+                          alt=""
                           width={32}
                           height={32}
-                          className="w-8 h-8 rounded-full object-cover hover:opacity-90 transition-opacity"
+                          className="w-8 h-8 shrink-0 rounded-full object-cover group-hover:opacity-90 transition-opacity"
                           unoptimized
                         />
                       ) : (
-                        <div className="w-8 h-8 bg-gray-200 dark:bg-slate-700 rounded-full flex items-center justify-center text-sm hover:opacity-90 transition-opacity">
+                        <span
+                          aria-hidden="true"
+                          className="w-8 h-8 shrink-0 bg-gray-200 dark:bg-slate-700 rounded-full flex items-center justify-center text-sm"
+                        >
                           👤
-                        </div>
+                        </span>
                       )}
+                      <span className="font-medium text-gray-900 dark:text-white group-hover:underline">
+                        {post.owner.first_name} {post.owner.last_name}
+                      </span>
                     </Link>
-
-                    <div className="text-sm">
-                      <Link href={`/profile/${post.owner.id}`} className="hover:underline">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {post.owner.first_name} {post.owner.last_name}
-                        </p>
-                      </Link>
-                    </div>
                   </div>
                 )}
 
@@ -313,7 +315,7 @@ export default function PostDetailModal({
                       onClick={() =>
                         handleRestrictedAction(() => post.owner && onMessage(post.owner, post))
                       }
-                      className="bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-1"
+                      className="bg-blue-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-1"
                     >
                       Message
                     </button>
@@ -321,7 +323,7 @@ export default function PostDetailModal({
                     {/* Conversion action: Invite */}
                     <button
                       onClick={() => handleRestrictedAction(() => setIsInviteModalOpen(true))}
-                      className="bg-indigo-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex-1"
+                      className="bg-indigo-600 text-white min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex-1"
                     >
                       Invite
                     </button>
@@ -330,7 +332,7 @@ export default function PostDetailModal({
                     {post.owner && (
                       <Link
                         href={`/profile/${post.owner.id}`}
-                        className="border-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 bg-transparent px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-center flex-1"
+                        className="border-2 border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 bg-transparent min-h-11 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-center flex-1"
                       >
                         View Profile
                       </Link>

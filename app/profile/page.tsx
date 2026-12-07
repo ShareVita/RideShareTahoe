@@ -225,7 +225,7 @@ export default function ProfilePage() {
           </div>
           <Link
             href="/profile/edit"
-            className="rounded-full bg-linear-to-r from-sky-500 to-emerald-500 px-6 py-2.5 text-sm font-semibold text-white hover:from-sky-600 hover:to-emerald-600 transition-all duration-200 shadow-lg hover:shadow-xl"
+            className="inline-flex min-h-11 items-center rounded-full bg-linear-to-r from-sky-500 to-emerald-500 px-6 py-2.5 text-sm font-semibold text-white hover:from-sky-600 hover:to-emerald-600 transition-all duration-200 shadow-lg hover:shadow-xl"
           >
             Edit Profile
           </Link>
@@ -315,7 +315,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => setIsDeleteModalOpen(true)}
-            className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-500 hover:underline transition-colors"
+            className="min-h-11 px-3 text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-500 hover:underline transition-colors"
           >
             Request Account Deletion
           </button>

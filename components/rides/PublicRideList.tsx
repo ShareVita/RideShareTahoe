@@ -93,19 +93,19 @@ function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
         </div>
       </dl>
 
-      <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 items-start gap-4">
+      <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 items-center gap-4">
         <p className="text-sm text-slate-500 dark:text-slate-400">Posted by {ride.posterLabel}</p>
         {mode === 'upcoming' ? (
           <Link
             href={SIGN_IN_TO_MESSAGE[ride.postingType]}
-            className="text-sm font-semibold text-slate-900 dark:text-white underline underline-offset-4"
+            className="flex min-h-11 items-center text-sm font-semibold text-slate-900 dark:text-white underline underline-offset-4"
           >
             Sign in to message
           </Link>
         ) : (
           <Link
             href="/rides/post"
-            className="text-sm font-semibold text-slate-900 dark:text-white underline underline-offset-4"
+            className="flex min-h-11 items-center text-sm font-semibold text-slate-900 dark:text-white underline underline-offset-4"
           >
             Post a ride like this
           </Link>

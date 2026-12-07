@@ -35,8 +35,11 @@ export const BaseProfileCard: React.FC<BaseProfileCardProps> = ({
           )}
         </Link>
         <div className="flex-1 min-w-0">
-          <Link href={`/profile/${profile.id}`} className="hover:underline">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-50 truncate">
+          <Link
+            href={`/profile/${profile.id}`}
+            className="flex min-h-11 min-w-0 items-center hover:underline"
+          >
+            <h3 className="min-w-0 text-lg font-semibold text-gray-900 dark:text-slate-50 truncate">
               {profile.first_name} {profile.last_name}
             </h3>
           </Link>
@@ -62,7 +65,7 @@ export const BaseProfileCard: React.FC<BaseProfileCardProps> = ({
       <div className="mt-auto flex flex-col sm:flex-row gap-2 pt-4">
         <Link
           href={`/profile/${profile.id}`}
-          className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium text-center"
+          className="flex-1 inline-flex min-h-11 items-center justify-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium text-center"
         >
           View Profile
         </Link>

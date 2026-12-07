@@ -104,7 +104,7 @@ const LoggedInNav = () => {
         {/* Logo - responsive sizing */}
         <div className="flex xl:flex-1">
           <Link
-            className="flex items-center gap-2 shrink-0"
+            className="flex min-h-11 items-center gap-2 shrink-0"
             href="/"
             title={`${config.appName} home`}
           >
@@ -207,7 +207,7 @@ const LoggedInNav = () => {
           {/* Logo on small screens */}
           <div className="flex items-center justify-between">
             <Link
-              className="flex items-center gap-2 shrink-0"
+              className="flex min-h-11 items-center gap-2 shrink-0"
               title={`${config.appName} home`}
               href="/"
             >
