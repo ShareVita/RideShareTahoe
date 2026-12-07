@@ -180,7 +180,7 @@ export default function RideForm({
           name="posting_type"
           value={formData.posting_type}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+          className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
           required
         >
           <option value="driver">Driver (Offering a ride)</option>
@@ -203,7 +203,7 @@ export default function RideForm({
           name="title"
           value={formData.title || ''}
           onChange={handleChange}
-          className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+          className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
           required
           placeholder="e.g., Weekend trip to Palisades"
         />
@@ -224,7 +224,7 @@ export default function RideForm({
             name="start_location"
             value={formData.start_location}
             onChange={handleChange}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             required
             placeholder="e.g., San Francisco"
           />
@@ -243,7 +243,7 @@ export default function RideForm({
             name="end_location"
             value={formData.end_location}
             onChange={handleChange}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             required
             placeholder="e.g., South Lake Tahoe"
           />
@@ -265,7 +265,7 @@ export default function RideForm({
             name="departure_date"
             value={formData.departure_date}
             onChange={handleChange}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             required
           />
         </div>
@@ -283,7 +283,7 @@ export default function RideForm({
             name="departure_time"
             value={formData.departure_time}
             onChange={handleChange}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             required
           />
         </div>
@@ -335,7 +335,7 @@ export default function RideForm({
               name="return_date"
               value={formData.return_date || ''}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
               required={formData.is_round_trip}
             />
           </div>
@@ -353,7 +353,7 @@ export default function RideForm({
               name="return_time"
               value={formData.return_time || ''}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
               required={formData.is_round_trip}
             />
           </div>
@@ -378,7 +378,7 @@ export default function RideForm({
               onChange={handleChange}
               min="0"
               step="1"
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             />
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               For gas, tolls, and parking only. Drivers may not profit.
@@ -400,7 +400,7 @@ export default function RideForm({
               onChange={handleChange}
               min="1"
               max="10"
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             />
           </div>
         </div>
@@ -421,7 +421,7 @@ export default function RideForm({
                 id="vehicle_select"
                 value={selectedVehicleId}
                 onChange={handleVehicleSelect}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+                className="mt-1 block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
                 required
               >
                 <option value="">-- Select a vehicle --</option>
@@ -498,7 +498,8 @@ export default function RideForm({
           htmlFor="description"
           className="block text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          Description / Notes
+          Description / Notes{' '}
+          <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
         </label>
         <div className="mt-1">
           <textarea
@@ -507,7 +508,7 @@ export default function RideForm({
             rows={3}
             value={formData.description || ''}
             onChange={handleChange}
-            className="block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             placeholder="Tell us more about your trip..."
           />
         </div>
@@ -519,7 +520,8 @@ export default function RideForm({
           htmlFor="special_instructions"
           className="block text-sm font-medium text-gray-700 dark:text-gray-300"
         >
-          Special Instructions
+          Special Instructions{' '}
+          <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
         </label>
         <div className="mt-1">
           <textarea
@@ -528,7 +530,7 @@ export default function RideForm({
             rows={2}
             value={formData.special_instructions || ''}
             onChange={handleChange}
-            className="block w-full rounded-md border-gray-300 dark:border-slate-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
+            className="block w-full rounded-md border border-gray-300 dark:border-slate-700 min-h-11 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-white"
             placeholder="e.g., No smoking, pets allowed in crate..."
           />
         </div>
