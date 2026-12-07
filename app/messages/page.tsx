@@ -315,15 +315,21 @@ export default function MessagesPage() {
     setSendError(null);
   }, [selectedConversationId]);
 
-  useEffect(() => {
+  // On phones the chat sits below the list, often off screen; bring it up so
+  // the messages and any seat request show. Side by side, it's already in view.
+  const scrollToConversation = useCallback(() => {
     const list = conversationListRef.current;
     const panel = conversationPanelRef.current;
-    if (!revealConversation.current || !list || !panel) return;
-    revealConversation.current = false;
-    // On phones the chat sits below the list, often off screen; bring it up so
-    // the messages and any seat request show. Side by side, it's already in view.
+    if (!list || !panel) return false;
     if (panel.offsetTop > list.offsetTop) panel.scrollIntoView({ block: 'start' });
-  }, [selectedConversationId]);
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (revealConversation.current && scrollToConversation()) {
+      revealConversation.current = false;
+    }
+  }, [selectedConversationId, scrollToConversation]);
 
   useEffect(() => {
     const scroll = messageScrollRef.current;
@@ -542,6 +548,12 @@ export default function MessagesPage() {
                     type="button"
                     disabled={isSending}
                     onClick={() => {
+                      // The page opens the latest conversation by itself, so tapping
+                      // it changes nothing but should still bring the chat up.
+                      if (conversation.id === selectedConversationId) {
+                        scrollToConversation();
+                        return;
+                      }
                       revealConversation.current = true;
                       setSelectedConversationId(conversation.id);
                     }}
