@@ -1,6 +1,7 @@
 import { getSEOTags } from '@/libs/seo';
 import LandingPage from '@/components/landing/LandingPage';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { fetchPublicUpcomingRides, type PublicRide } from '@/libs/rides/publicRides';
 import { redirect } from 'next/navigation';
 
 export const metadata = getSEOTags({
@@ -20,17 +21,30 @@ export const metadata = getSEOTags({
  * The landing page of the application.
  * Checks for an authenticated user session.
  * - If authenticated, redirects to /community.
- * - If not, renders the LandingPage component.
+ * - If not, renders the LandingPage component with the next public ride posts.
  */
 export default async function Home() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    upcomingRides,
+  ] = await Promise.all([supabase.auth.getUser(), loadUpcomingRides()]);
 
   if (user) {
     redirect('/community');
   }
 
-  return <LandingPage />;
+  return <LandingPage upcomingRides={upcomingRides} />;
+}
+
+/** The same public projection Find a Ride shows. If it fails, the home page leaves the section out. */
+async function loadUpcomingRides(): Promise<PublicRide[]> {
+  try {
+    return await fetchPublicUpcomingRides(createAdminClient());
+  } catch (error) {
+    console.error('Home page could not load upcoming rides:', error);
+    return [];
+  }
 }

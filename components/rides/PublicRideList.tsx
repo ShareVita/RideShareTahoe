@@ -3,7 +3,10 @@ import { withNextPath } from '@/lib/authRedirect';
 import { formatDateLabel, formatTimeLabel } from '@/lib/dateFormat';
 import { PUBLIC_PLACE_HIDDEN, type PublicRide } from '@/libs/rides/publicRides';
 
-const BADGES: Record<PublicRide['postingType'], { label: string; className: string }> = {
+export const POST_TYPE_BADGES: Record<
+  PublicRide['postingType'],
+  { label: string; className: string }
+> = {
   driver: { label: 'Driver offering seats', className: 'bg-emerald-100 text-emerald-800' },
   passenger: { label: 'Passenger looking for a ride', className: 'bg-sky-100 text-sky-800' },
   flexible: { label: 'Flexible: can drive or ride', className: 'bg-amber-100 text-amber-800' },
@@ -12,7 +15,7 @@ const BADGES: Record<PublicRide['postingType'], { label: string; className: stri
 type ListMode = 'upcoming' | 'past';
 
 /** A place in the route, or a quiet note when the member's text is kept private until sign-in. */
-function RoutePlace({ place, label }: { place: string; label: 'Pickup' | 'Destination' }) {
+export function RoutePlace({ place, label }: { place: string; label: 'Pickup' | 'Destination' }) {
   if (place !== PUBLIC_PLACE_HIDDEN) return <>{place}</>;
   return (
     <span className="text-base font-normal italic text-slate-500 dark:text-slate-400">
@@ -29,7 +32,7 @@ const SIGN_IN_TO_MESSAGE: Record<PublicRide['postingType'], string> = {
 };
 
 function PublicRideCard({ ride, mode }: { ride: PublicRide; mode: ListMode }) {
-  const badge = BADGES[ride.postingType];
+  const badge = POST_TYPE_BADGES[ride.postingType];
   const seats =
     ride.seatsAvailable !== null
       ? `${ride.seatsAvailable} ${ride.seatsAvailable === 1 ? 'seat' : 'seats'}`

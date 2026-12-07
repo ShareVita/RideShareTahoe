@@ -18,7 +18,8 @@ export default function MissionSection() {
             id="mission-heading"
             className="mt-3 text-3xl md:text-4xl font-black leading-tight text-slate-900"
           >
-            Half the cars on I-80 on a powder Saturday have empty seats.
+            Half the cars on <span className="whitespace-nowrap">I-80</span> on a powder Saturday
+            have empty seats.
           </h2>
           <p className="mt-6 text-slate-600">
             RideShareTahoe is run by{' '}
