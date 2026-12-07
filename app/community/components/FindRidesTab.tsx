@@ -1,11 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import {
-  fetchAllRides,
-  type FetchAllRidesResponse,
-  type CommunitySupabaseClient,
-} from '@/libs/community/ridesData';
+import { useState, useRef, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchAllRides, type CommunitySupabaseClient } from '@/libs/community/ridesData';
 import { LocationFilters, readStoredLocationFilters } from './LocationFilters';
 import { RidePostCard } from './rides-posts/RidePostCard';
 import { PaginationControls } from './PaginationControls';
@@ -40,12 +37,7 @@ export function RidesTab({
   openMessageModal,
 }: Readonly<RidesTabProps>) {
   const tabRef = useRef<HTMLDivElement>(null);
-  const [rides, setRides] = useState<RidePostType[]>([]);
   const [currentPage, setCurrentPage] = useState(initialPage);
-  const [totalCount, setTotalCount] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [selectedPost, setSelectedPost] = useState<RidePostType | null>(null);
 
   // Location filter state
@@ -56,6 +48,37 @@ export function RidesTab({
   const [destinationFilter, setDestinationFilter] = useState<LocationFilterType | null>(
     () => readStoredLocationFilters(FILTERS_KEY).destination
   );
+
+  // Keyed by page and filters, so a slow response for an old page or filter is never shown.
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: [
+      'community-rides',
+      'driver',
+      user?.id ?? null,
+      currentPage,
+      pageSize,
+      departureFilter,
+      destinationFilter,
+    ],
+    // Refetch each time the list opens, so a ride posted a moment ago shows up.
+    staleTime: 0,
+    queryFn: async () => {
+      try {
+        return await fetchAllRides(supabase, user, currentPage, pageSize, 'driver', {
+          departureFilter,
+          destinationFilter,
+        });
+      } catch (err) {
+        console.error('Error loading rides:', err);
+        throw err;
+      }
+    },
+  });
+  const rides = useMemo(() => data?.rides ?? [], [data]);
+  const totalCount = data?.totalCount ?? 0;
+  const hasMore = data?.hasMore ?? false;
+  const loading = isPending;
+  const error = isError ? 'Failed to load rides. Please try again later.' : null;
 
   // Group round trips together
   const groupedRides = useMemo(() => {
@@ -118,42 +141,6 @@ export function RidesTab({
     return hasFilters ? `${label} matching filters` : label;
   }, [totalCount, departureFilter, destinationFilter]);
 
-  const loadRides = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response: FetchAllRidesResponse = await fetchAllRides(
-        supabase,
-        user,
-        currentPage,
-        pageSize,
-        'driver',
-        {
-          departureFilter,
-          destinationFilter,
-        }
-      );
-      setRides(response.rides);
-      setTotalCount(response.totalCount);
-      setHasMore(response.hasMore);
-    } catch (err) {
-      console.error('Error loading rides:', err);
-      setError('Failed to load rides. Please try again later.');
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, pageSize, supabase, user, departureFilter, destinationFilter]);
-
-  useEffect(() => {
-    loadRides();
-  }, [loadRides]);
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [departureFilter, destinationFilter]);
-
   const totalPages = Math.ceil(totalCount / pageSize);
   const hasFilters = Boolean(departureFilter || destinationFilter);
 
@@ -185,7 +172,7 @@ export function RidesTab({
     }
 
     if (error) {
-      return <SectionError title="Find a Ride" message={error} onRetry={loadRides} />;
+      return <SectionError title="Find a Ride" message={error} onRetry={() => void refetch()} />;
     }
 
     if (rides.length === 0) {
@@ -249,8 +236,14 @@ export function RidesTab({
     <div className="space-y-12">
       <section ref={tabRef} className="space-y-6">
         <LocationFilters
-          onDepartureFilterChange={setDepartureFilter}
-          onDestinationFilterChange={setDestinationFilter}
+          onDepartureFilterChange={(filter) => {
+            setDepartureFilter(filter);
+            setCurrentPage(1);
+          }}
+          onDestinationFilterChange={(filter) => {
+            setDestinationFilter(filter);
+            setCurrentPage(1);
+          }}
           storageKey={FILTERS_KEY}
           ridesFoundLabel={loading ? 'Loading rides...' : error ? undefined : ridesFoundLabel}
         />

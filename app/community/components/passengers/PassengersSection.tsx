@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
 import { fetchPassengerRides } from '@/libs/community/ridesData';
 import { PassengerPostCard } from '../passengers-posts/PassengerPostCard';
@@ -37,11 +38,6 @@ export function PassengersSection({
   pageSize = PASSENGERS_PAGE_SIZE,
 }: Readonly<PassengersSectionProps>) {
   const tabRef = useRef<HTMLDivElement>(null);
-  const [rides, setRides] = useState<RidePostType[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [totalCount, setTotalCount] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
   const [selectedPost, setSelectedPost] = useState<RidePostType | null>(null);
 
   const [currentPage, setCurrentPage] = useState(initialPage);
@@ -54,35 +50,38 @@ export function PassengersSection({
     () => readStoredLocationFilters(FILTERS_KEY).destination
   );
 
-  const loadRides = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetchPassengerRides(supabase, user, {
-        page: currentPage,
-        pageSize,
-        departureFilter,
-        destinationFilter,
-      });
-      setRides(response.rides);
-      setTotalCount(response.totalCount);
-      setHasMore(response.hasMore);
-    } catch (err) {
-      console.error('Error loading passenger rides:', err);
-      setError('Failed to load passenger requests. Please try again later.');
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, pageSize, departureFilter, destinationFilter, supabase, user]);
-
-  useEffect(() => {
-    loadRides();
-  }, [loadRides]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [departureFilter, destinationFilter]);
+  // Keyed by page and filters, so a slow response for an old page or filter is never shown.
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: [
+      'community-rides',
+      'passenger',
+      user?.id ?? null,
+      currentPage,
+      pageSize,
+      departureFilter,
+      destinationFilter,
+    ],
+    // Refetch each time the list opens, so a request posted a moment ago shows up.
+    staleTime: 0,
+    queryFn: async () => {
+      try {
+        return await fetchPassengerRides(supabase, user, {
+          page: currentPage,
+          pageSize,
+          departureFilter,
+          destinationFilter,
+        });
+      } catch (err) {
+        console.error('Error loading passenger rides:', err);
+        throw err;
+      }
+    },
+  });
+  const rides = data?.rides ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const hasMore = data?.hasMore ?? false;
+  const loading = isPending;
+  const error = isError ? 'Failed to load passenger requests. Please try again later.' : null;
 
   const ridesFoundLabel = useMemo(() => {
     const base = `${totalCount} ${totalCount === 1 ? 'request' : 'requests'} available`;
@@ -98,8 +97,14 @@ export function PassengersSection({
   return (
     <div ref={tabRef} className="space-y-6">
       <LocationFilters
-        onDepartureFilterChange={setDepartureFilter}
-        onDestinationFilterChange={setDestinationFilter}
+        onDepartureFilterChange={(filter) => {
+          setDepartureFilter(filter);
+          setCurrentPage(1);
+        }}
+        onDestinationFilterChange={(filter) => {
+          setDestinationFilter(filter);
+          setCurrentPage(1);
+        }}
         storageKey={FILTERS_KEY}
         ridesFoundLabel={loading ? 'Loading requests...' : error ? undefined : ridesFoundLabel}
       />
@@ -107,7 +112,11 @@ export function PassengersSection({
       {loading ? (
         <PassengersLoading />
       ) : error ? (
-        <SectionError title="Passengers Looking for Rides" message={error} onRetry={loadRides} />
+        <SectionError
+          title="Passengers Looking for Rides"
+          message={error}
+          onRetry={() => void refetch()}
+        />
       ) : rides.length === 0 ? (
         <SectionEmpty
           title="Passengers Looking for Rides"
