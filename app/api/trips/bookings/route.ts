@@ -31,7 +31,9 @@ export async function POST(request: NextRequest) {
     // Fetch ride to check availability and get driver_id
     const { data: ride, error: rideError } = await supabase
       .from('rides')
-      .select('id, poster_id, available_seats, status, title, start_location, end_location')
+      .select(
+        'id, poster_id, available_seats, status, title, start_location, end_location, departure_date, departure_time'
+      )
       .eq('id', body.ride_id)
       .single();
 
@@ -57,6 +59,12 @@ export async function POST(request: NextRequest) {
 
     if (ride.status !== 'active') {
       return NextResponse.json({ error: 'Ride is no longer active' }, { status: 400 });
+    }
+
+    // A page opened before the ride left can still show its Request button.
+    const departure = tahoeDateTime(ride.departure_date, ride.departure_time);
+    if (departure && departure.getTime() < Date.now()) {
+      return NextResponse.json({ error: 'This ride has already left' }, { status: 400 });
     }
 
     if (ride.available_seats !== null && ride.available_seats <= 0) {

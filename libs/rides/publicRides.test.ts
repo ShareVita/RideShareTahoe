@@ -127,6 +127,7 @@ describe('public ride directory mapping', () => {
         eq: jest.fn().mockReturnThis(),
         in: jest.fn().mockReturnThis(),
         gte: jest.fn().mockReturnThis(),
+        or: jest.fn().mockReturnThis(),
         lte: jest.fn().mockReturnThis(),
         order: jest.fn().mockReturnThis(),
         limit: jest.fn().mockResolvedValue({

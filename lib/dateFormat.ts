@@ -68,6 +68,23 @@ export function tahoeDate(date = new Date()): string {
 }
 
 /**
+ * PostgREST `or` filter for rides that haven't left yet: a later day, or today
+ * at or after the current Tahoe time. A date-only check kept this morning's
+ * rides listed, with a Request button, all afternoon.
+ */
+export function notYetDepartedFilter(now = new Date()): string {
+  const date = tahoeDate(now);
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TAHOE_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(now);
+  return `departure_date.gt.${date},and(departure_date.eq.${date},departure_time.gte.${time})`;
+}
+
+/**
  * Convert a Tahoe wall-clock date/time to an instant. Reject invalid dates and
  * the spring DST gap; choose standard time (the later occurrence) in the fall,
  * matching PostgreSQL's AT TIME ZONE disambiguation.

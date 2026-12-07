@@ -1,4 +1,4 @@
-import { tahoeDate, tahoeDateTime } from './dateFormat';
+import { notYetDepartedFilter, tahoeDate, tahoeDateTime } from './dateFormat';
 
 describe('Tahoe calendar and wall-clock time', () => {
   it('keeps the Pacific day across UTC midnight and changes at Pacific midnight', () => {
@@ -17,6 +17,18 @@ describe('Tahoe calendar and wall-clock time', () => {
     ['2026-11-01', '02:00', '2026-11-01T10:00:00.000Z'],
   ])('converts %s %s independently of host timezone', (date, time, expected) => {
     expect(tahoeDateTime(date, time)?.toISOString()).toBe(expected);
+  });
+
+  it.each([
+    // 3:06 PM on Dec 6 in Tahoe.
+    ['2026-12-06T23:06:05Z', '2026-12-06', '15:06:05'],
+    // UTC is already Dec 7; Tahoe is still 9:30 PM on Dec 6.
+    ['2026-12-07T05:30:00Z', '2026-12-06', '21:30:00'],
+    ['2026-12-07T08:00:00Z', '2026-12-07', '00:00:00'],
+  ])('keeps rides that leave later today in Tahoe time at %s', (now, date, time) => {
+    expect(notYetDepartedFilter(new Date(now))).toBe(
+      `departure_date.gt.${date},and(departure_date.eq.${date},departure_time.gte.${time})`
+    );
   });
 
   it.each([
