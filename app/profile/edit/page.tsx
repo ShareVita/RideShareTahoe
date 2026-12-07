@@ -43,6 +43,10 @@ export default function ProfileEditPage() {
     );
   }
 
+  // New members arrive here straight from their first sign-in, before any
+  // profile exists, so there is nothing to edit or go back to yet.
+  const isSetup = !profile?.first_name;
+
   return (
     <div className="min-h-screen w-full bg-white dark:bg-slate-950">
       <div className="mx-auto max-w-4xl space-y-6 py-10 px-4 sm:px-6 lg:px-8">
@@ -52,15 +56,22 @@ export default function ProfileEditPage() {
           </p>
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-semibold text-gray-900 dark:text-slate-50">
-              Edit Your Profile
+              {isSetup ? 'Set up your profile' : 'Edit Your Profile'}
             </h1>
-            <Link
-              href="/profile"
-              className="rounded-full border border-blue-200 dark:border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800"
-            >
-              Back to Profile
-            </Link>
+            {!isSetup && (
+              <Link
+                href="/profile"
+                className="rounded-full border border-blue-200 dark:border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800"
+              >
+                Back to Profile
+              </Link>
+            )}
           </div>
+          {isSetup && (
+            <p className="text-gray-600 dark:text-slate-300">
+              Add your name and ZIP code to start finding rides. Everything else is optional.
+            </p>
+          )}
         </header>
 
         <ProfileForm initialData={profile || {}} />
