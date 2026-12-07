@@ -1,8 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LocationFilters, readStoredLocationFilters } from './LocationFilters';
 import { geocodeLocation } from '@/libs/geocoding';
+import { useUserProfile } from '@/hooks/useProfile';
 
 // Mock geocoding
+jest.mock('@/hooks/useProfile', () => ({ useUserProfile: jest.fn(() => ({ data: null })) }));
 jest.mock('@/libs/geocoding', () => ({
   geocodeLocation: jest.fn(),
 }));
@@ -151,6 +153,41 @@ describe('LocationFilters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /clear/i }));
     expect(readStoredLocationFilters('drivers').destination).toBeNull();
+  });
+
+  it("offers rides leaving near the member's ZIP location, without geocoding it again", () => {
+    (useUserProfile as jest.Mock).mockReturnValueOnce({
+      data: { display_lat: 37.8, display_lng: -122.27, city: 'Oakland', state: 'CA' },
+    });
+    render(
+      <LocationFilters
+        onDepartureFilterChange={mockOnDepartureFilterChange}
+        onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="drivers"
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /leaving near oakland, ca/i }));
+
+    expect(mockOnDepartureFilterChange).toHaveBeenCalledWith({
+      lat: 37.8,
+      lng: -122.27,
+      radius: 25,
+    });
+    expect(geocodeLocation).not.toHaveBeenCalled();
+    expect(screen.getByText(/within 25 miles of oakland, ca/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /leaving near/i })).not.toBeInTheDocument();
+    expect(readStoredLocationFilters('drivers').departure?.label).toBe('Oakland, CA');
+  });
+
+  it('offers no shortcut to a member without a saved location', () => {
+    render(
+      <LocationFilters
+        onDepartureFilterChange={mockOnDepartureFilterChange}
+        onDestinationFilterChange={mockOnDestinationFilterChange}
+        storageKey="drivers"
+      />
+    );
+    expect(screen.queryByRole('button', { name: /leaving near/i })).not.toBeInTheDocument();
   });
 
   it('folds the filter on phones behind a button that says whether it is open', () => {
