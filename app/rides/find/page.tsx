@@ -9,6 +9,8 @@ import {
   type PublicRide,
 } from '@/libs/rides/publicRides';
 import PublicRideList from '@/components/rides/PublicRideList';
+import PublicRideFilters from '@/components/rides/PublicRideFilters';
+import { matchesPublicRideFilters, parsePublicRideFilters } from '@/libs/rides/publicRideFilters';
 
 export const metadata: Metadata = getSEOTags({
   title: 'Find a Ride to Tahoe | RideShareTahoe',
@@ -51,15 +53,23 @@ async function loadRides(
   }
 }
 
-export default async function FindRidePage() {
-  const [upcoming, past] = await Promise.all([
+export default async function FindRidePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [upcoming, past, params] = await Promise.all([
     loadRides('upcoming', () => fetchPublicUpcomingRides(createAdminClient())),
     loadRides('recent', () => fetchPublicRecentRides(createAdminClient())),
+    searchParams,
   ]);
-  const rides = upcoming.rides;
+  const filters = parsePublicRideFilters(params);
+  const filtered = Object.keys(filters).length > 0;
+  const now = new Date();
   const recent = past.rides;
   const loadFailed = upcoming.failed;
-  const nothingUpcoming = rides.length === 0;
+  const nothingUpcoming = upcoming.rides.length === 0;
+  const rides = upcoming.rides.filter((ride) => matchesPublicRideFilters(ride, filters, now));
   const drivers = rides.filter((ride) => ride.postingType !== 'passenger');
   const passengers = rides.filter((ride) => ride.postingType === 'passenger');
 
@@ -110,6 +120,10 @@ export default async function FindRidePage() {
         </section>
       )}
 
+      {!loadFailed && !nothingUpcoming && (
+        <PublicRideFilters rides={upcoming.rides} filters={filters} now={now} />
+      )}
+
       <section className="px-6 pb-16" aria-labelledby="drivers-heading">
         <div className="max-w-5xl mx-auto">
           <h2
@@ -122,7 +136,9 @@ export default async function FindRidePage() {
             {loadFailed
               ? 'Driver posts are unavailable while the board reloads.'
               : drivers.length === 0
-                ? 'No drivers have posted upcoming trips yet. Driving up with empty seats? Post your trip and riders will find you.'
+                ? filtered
+                  ? 'No driver posts match these filters.'
+                  : 'No drivers have posted upcoming trips yet. Driving up with empty seats? Post your trip and riders will find you.'
                 : `${drivers.length} upcoming ${drivers.length === 1 ? 'trip' : 'trips'} with room for passengers.`}
           </p>
           <PublicRideList
@@ -144,8 +160,10 @@ export default async function FindRidePage() {
             {loadFailed
               ? 'Ride requests are unavailable while the board reloads.'
               : passengers.length === 0
-                ? 'No ride requests yet for upcoming dates. Driving up with empty seats? Post your trip and riders will find you.'
-                : `${passengers.length} ${passengers.length === 1 ? 'person' : 'people'} hoping to join a car heading up.`}
+                ? filtered
+                  ? 'No ride requests match these filters.'
+                  : 'No ride requests yet for upcoming dates. Driving up with empty seats? Post your trip and riders will find you.'
+                : `${passengers.length} ${passengers.length === 1 ? 'person' : 'people'} hoping to join a car.`}
           </p>
           {passengers.length > 0 && <PublicRideList rides={passengers} />}
         </div>

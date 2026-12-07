@@ -5,7 +5,14 @@ import {
   toPosterLabel,
   toPublicPlace,
   toPublicRide,
+  tripDirection,
 } from './publicRides';
+import {
+  matchesPublicRideFilters,
+  parsePublicRideFilters,
+  resortsOnBoard,
+  weekendWindow,
+} from './publicRideFilters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 
@@ -159,4 +166,79 @@ describe('public ride directory mapping', () => {
       expect((await fetchRides(client)).map((r) => r.id)).toEqual(['live-ride']);
     }
   );
+});
+
+describe('Find a Ride filters', () => {
+  // Built from real ride text, so the filters are tested against the public place names.
+  const ride = (id: string, start: string, end: string, date: string) =>
+    toPublicRide(
+      {
+        id,
+        poster_id: 'user-1',
+        posting_type: 'passenger',
+        start_location: start,
+        end_location: end,
+        departure_date: date,
+        departure_time: '06:00:00',
+        is_round_trip: false,
+        return_date: null,
+        available_seats: null,
+        total_seats: null,
+        price_per_seat: null,
+        car_type: null,
+        has_awd: false,
+      },
+      undefined
+    );
+
+  it.each([
+    ['San Francisco', 'Sierra at tahoe', 'to-tahoe'],
+    ['Santa Clara', 'Palisades', 'to-tahoe'],
+    ['Meet at my apartment', 'Kirkwood', 'to-tahoe'],
+    ['San Francisco', 'Reno', 'to-tahoe'],
+    ['lake tahoe', 'san francisco', 'from-tahoe'],
+    ['Sierra at tahoe', 'San Francisco', 'from-tahoe'],
+    ['South Lake Tahoe', 'Kirkwood', null],
+    ['Oakland', 'San Jose', null],
+  ])('%s to %s heads %s', (start, end, expected) => {
+    expect(tripDirection(ride('r', start, end, '2026-12-12'))).toBe(expected);
+  });
+
+  it.each([
+    // Monday: the coming Friday to Sunday, then the one after.
+    ['2026-12-07T18:00:00Z', 'this-weekend', { from: '2026-12-11', to: '2026-12-13' }],
+    ['2026-12-07T18:00:00Z', 'next-weekend', { from: '2026-12-18', to: '2026-12-20' }],
+    // Saturday: this weekend starts today, not on the Friday that has passed.
+    ['2026-12-12T18:00:00Z', 'this-weekend', { from: '2026-12-12', to: '2026-12-13' }],
+    ['2026-12-12T18:00:00Z', 'next-weekend', { from: '2026-12-18', to: '2026-12-20' }],
+    // 11:30 PM Sunday in Tahoe is already Monday in UTC; it is still this weekend's last day.
+    ['2026-12-14T07:30:00Z', 'this-weekend', { from: '2026-12-13', to: '2026-12-13' }],
+    // A weekend that crosses into the new year.
+    ['2026-12-30T18:00:00Z', 'this-weekend', { from: '2027-01-01', to: '2027-01-03' }],
+  ] as const)('on %s, %s is %o', (now, choice, expected) => {
+    expect(weekendWindow(choice, new Date(now))).toEqual(expected);
+  });
+
+  it('combines direction, weekend and resort, matching a resort at either end', () => {
+    const rides = [
+      ride('up-sat', 'San Francisco', 'Sierra at tahoe', '2026-12-12'),
+      ride('home-sat', 'Sierra at tahoe', 'San Francisco', '2026-12-12'),
+      ride('up-next', 'Santa Clara', 'Palisades', '2026-12-19'),
+      ride('up-weekday', 'San Jose/Santa Clara', 'South Lake Tahoe', '2026-12-23'),
+    ];
+    const monday = new Date('2026-12-07T18:00:00Z');
+    const ids = (query: Record<string, string>) =>
+      rides
+        .filter((r) => matchesPublicRideFilters(r, parsePublicRideFilters(query), monday))
+        .map((r) => r.id);
+
+    expect(ids({ dir: 'to-tahoe' })).toEqual(['up-sat', 'up-next', 'up-weekday']);
+    expect(ids({ when: 'this-weekend' })).toEqual(['up-sat', 'home-sat']);
+    expect(ids({ resort: 'Sierra-at-Tahoe' })).toEqual(['up-sat', 'home-sat']);
+    expect(ids({ dir: 'from-tahoe', resort: 'Sierra-at-Tahoe' })).toEqual(['home-sat']);
+    expect(ids({ dir: 'to-tahoe', when: 'next-weekend' })).toEqual(['up-next']);
+    // Edited or stale links show the whole board instead of an empty one.
+    expect(ids({ dir: 'sideways', when: 'someday', resort: 'Vail' })).toHaveLength(4);
+    expect(resortsOnBoard(rides)).toEqual(['Palisades Tahoe', 'Sierra-at-Tahoe']);
+  });
 });
