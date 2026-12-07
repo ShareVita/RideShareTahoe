@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { formatDayLabel, formatTimeLabel } from '@/lib/dateFormat';
 import type { PublicRide } from '@/libs/rides/publicRides';
 import { POST_TYPE_BADGES, RoutePlace } from '@/components/rides/PublicRideList';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 const SHOWN = 4;
 
@@ -68,17 +69,11 @@ export default function UpcomingRidesSection({ rides }: { rides: PublicRide[] })
         </ul>
 
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
-          <Link
-            href="/rides/find"
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-slate-950 px-8 py-3 font-semibold text-white"
-          >
+          <Link href="/rides/find" className={primaryButton}>
             {rides.length > SHOWN ? `See all ${rides.length} upcoming trips` : 'See trip details'}
           </Link>
           {passengers > 0 && (
-            <Link
-              href="/rides/post"
-              className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-300 px-8 py-3 font-semibold text-slate-900"
-            >
+            <Link href="/rides/post" className={secondaryButton}>
               Post your trip
             </Link>
           )}

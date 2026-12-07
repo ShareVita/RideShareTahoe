@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import LEGAL from '@/lib/legal';
+import config from '@/config';
 import { getSEOTags } from '@/libs/seo';
+import { primaryButton, secondaryButton } from '@/components/ui/buttonStyles';
 
 export const metadata = getSEOTags({
   title: 'Community Guidelines | RideShareTahoe',
@@ -16,8 +18,8 @@ export default function CommunityGuidelines() {
       <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
-            🏘️ Community Guidelines
+          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">
+            Community Guidelines
           </h1>
           <p className="text-gray-600 text-lg">
             Building a safe and welcoming community for all travelers
@@ -97,14 +99,15 @@ export default function CommunityGuidelines() {
             In case of emergency, contact local authorities immediately. For non-emergency concerns,
             use our support system to report issues.
           </p>
-          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
-            <button className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm sm:text-base">
-              Report Issue
-            </button>
-            <Link
-              href="/safety"
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base text-center"
+          <div className="flex flex-col sm:flex-row gap-3">
+            {/* There is no report form for this page, so reports go to support by email. */}
+            <a
+              href={`mailto:${config.resend.supportEmail}?subject=${encodeURIComponent('Report an issue')}`}
+              className={primaryButton}
             >
+              Report Issue
+            </a>
+            <Link href="/safety" className={secondaryButton}>
               Safety Guide
             </Link>
           </div>

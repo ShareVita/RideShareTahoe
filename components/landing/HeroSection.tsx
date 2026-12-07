@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { primaryButtonOnDark, secondaryButtonOnDark } from '@/components/ui/buttonStyles';
 
 /**
  * Landing hero section for the homepage.
@@ -44,17 +45,11 @@ export default function HeroSection() {
 
           {/* CTAs */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/rides/find"
-              className="w-full sm:w-auto bg-sky-300 text-slate-950 rounded-2xl px-10 py-3 font-semibold shadow-xl transition hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white inline-flex items-center justify-center"
-            >
+            <Link href="/rides/find" className={primaryButtonOnDark}>
               Find a Ride
             </Link>
 
-            <Link
-              href="/rides/post"
-              className="w-full sm:w-auto rounded-2xl px-10 py-3 font-semibold shadow-xl transition inline-flex items-center justify-center border border-white/40 text-white bg-white/10 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white backdrop-blur-md"
-            >
+            <Link href="/rides/post" className={secondaryButtonOnDark}>
               Post a Ride
             </Link>
           </div>
