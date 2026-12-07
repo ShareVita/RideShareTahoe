@@ -141,6 +141,20 @@ describe('LoggedInNav', () => {
     });
   });
 
+  test('closes the mobile menu with Escape and returns focus to the menu button', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LoggedInNav />);
+    const openButton = screen.getByRole('button', { name: /Open main menu/i });
+
+    await user.click(openButton);
+    const menu = screen.getByRole('dialog', { name: 'Main menu' });
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(menu.closest('div.relative.z-50')).toHaveClass('hidden'));
+    expect(openButton).toHaveFocus();
+  });
+
   test('closes mobile menu on route change', async () => {
     const user = userEvent.setup();
     const { rerender } = renderWithProviders(<LoggedInNav />);
