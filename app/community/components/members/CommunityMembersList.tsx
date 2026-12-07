@@ -19,7 +19,7 @@ interface CommunityMembersListProps {
 
 /**
  * CommunityMembersList displays a paginated list of all community members.
- * Shows under both "Find Passengers" and "Find a Driver" tabs.
+ * Shows under both the "Passengers" and "Drivers" tabs.
  */
 export default function CommunityMembersList({
   supabase,

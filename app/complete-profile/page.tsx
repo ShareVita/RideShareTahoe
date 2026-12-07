@@ -35,7 +35,7 @@ function CompleteProfileContent() {
         </div>
 
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          Welcome to RideShare Tahoe!
+          Welcome to RideShareTahoe!
         </h1>
 
         <p className="text-gray-600 dark:text-gray-300 text-lg">
