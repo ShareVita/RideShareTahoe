@@ -4,6 +4,7 @@ import type { RidePostType } from '../types';
 import { RidePostActions } from './rides-posts/RidePostActions';
 
 // Mock dependency
+jest.mock('@/hooks/useMyBookingStatus', () => ({ useMyBookingStatus: () => undefined }));
 jest.mock('@/app/community/components/rides-posts/RidePostCard', () => ({
   RidePostCard: ({
     post,
