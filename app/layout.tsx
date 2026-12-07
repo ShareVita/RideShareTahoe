@@ -58,10 +58,19 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 						const safePageLocation = location.origin + location.pathname;
 						gtag('config', 'G-15EWNNGDEZ', { page_location: safePageLocation });
 						gtag('config', 'AW-18056537904', { page_location: safePageLocation });
-						const analytics = document.createElement('script');
-						analytics.async = true;
-						analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-15EWNNGDEZ';
-						document.head.appendChild(analytics);
+						// gtag.js and the Ads tag it pulls in cost about a second of main-thread work on a
+						// phone, so load them once the page has loaded and gone idle. The calls above queue
+						// in dataLayer until then, so the page view and conversions are still recorded.
+						const loadTag = () => {
+							const analytics = document.createElement('script');
+							analytics.async = true;
+							analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-15EWNNGDEZ';
+							document.head.appendChild(analytics);
+						};
+						const whenIdle = () =>
+							'requestIdleCallback' in window ? requestIdleCallback(loadTag, { timeout: 3000 }) : setTimeout(loadTag, 1000);
+						if (document.readyState === 'complete') whenIdle();
+						else addEventListener('load', whenIdle, { once: true });
 					}
 					`}
         </Script>
