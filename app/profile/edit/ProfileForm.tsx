@@ -6,6 +6,7 @@ import { useUpdateProfile, useUserConsents, type UpdatableProfileData } from '@/
 import { geocodeZipCode } from '@/libs/geocoding';
 import { trackSignupConversion } from '@/libs/googleAds';
 import PhotoUpload from '@/components/ui/PhotoUpload';
+import toast from 'react-hot-toast';
 import { safeNextPath } from '@/lib/authRedirect';
 
 const PRONOUN_OPTIONS = [
@@ -123,8 +124,11 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     'idle' | 'validating' | 'success' | 'error'
   >('idle');
   const [validationMessage, setValidationMessage] = useState<string>('');
-  const [submitError, setSubmitError] = useState<string>('');
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  // Shown after the first Save and cleared as each field is fixed.
+  const firstNameMissing = hasSubmitted && !formState.first_name.trim();
+  const lastNameMissing = hasSubmitted && !formState.last_name.trim();
+  const termsMissing = hasSubmitted && !hasExistingConsent && !agreedToTerms;
 
   const handleValidateLocation = async () => {
     const zip = formState.zip_code.trim();
@@ -189,26 +193,25 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitError('');
     setHasSubmitted(true);
 
-    // Validation Rules
-    if (!formState.first_name.trim() || !formState.last_name.trim()) {
-      setSubmitError('First and Last Name are required.');
-      return;
-    }
-
-    // Consent validation: required if user hasn't already agreed
-    if (!hasExistingConsent && !agreedToTerms) {
-      setSubmitError(
-        'You must agree to the Terms of Service, Privacy Policy, and Community Guidelines.'
-      );
-      return;
-    }
-
-    if (!/^\d{5}$/.test(formState.zip_code.trim())) {
+    const zipInvalid = !/^\d{5}$/.test(formState.zip_code.trim());
+    if (zipInvalid) {
       setValidationStatus('error');
       setValidationMessage('Enter a 5-digit US ZIP code.');
+    }
+    // Check every field at once and take the member to the first problem, in
+    // page order; the form is long, so an error by the Save button goes unseen.
+    const firstInvalid = (
+      [
+        ['first_name', !formState.first_name.trim()],
+        ['last_name', !formState.last_name.trim()],
+        ['zip_code', zipInvalid],
+        ['terms-agreement', !hasExistingConsent && !agreedToTerms],
+      ] as const
+    ).find(([, invalid]) => invalid);
+    if (firstInvalid) {
+      document.getElementById(firstInvalid[0])?.focus();
       return;
     }
     let location = {
@@ -236,6 +239,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       },
       {
         onSuccess: () => {
+          // The page changes right away, so the inline success text is never seen.
+          toast.success('Profile saved');
           const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
           if (isFirstTimeUser) {
             // A completed first profile is the sign-up conversion for Google Ads
@@ -289,20 +294,38 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             First name
           </span>
           <input
+            id="first_name"
             name="first_name"
+            autoComplete="given-name"
             value={formState.first_name}
             onChange={handleInputChange}
+            aria-invalid={firstNameMissing}
+            aria-describedby={firstNameMissing ? 'first_name-error' : undefined}
             className={getInputClass(formState.first_name)}
           />
+          {firstNameMissing && (
+            <span id="first_name-error" className="block text-sm text-red-600 dark:text-red-400">
+              Enter your first name.
+            </span>
+          )}
         </label>
         <label className="space-y-2">
           <span className="text-sm font-semibold text-gray-600 dark:text-slate-400">Last name</span>
           <input
+            id="last_name"
             name="last_name"
+            autoComplete="family-name"
             value={formState.last_name}
             onChange={handleInputChange}
+            aria-invalid={lastNameMissing}
+            aria-describedby={lastNameMissing ? 'last_name-error' : undefined}
             className={getInputClass(formState.last_name)}
           />
+          {lastNameMissing && (
+            <span id="last_name-error" className="block text-sm text-red-600 dark:text-red-400">
+              Enter your last name.
+            </span>
+          )}
         </label>
 
         <label className="space-y-2">
@@ -330,6 +353,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             ZIP code (required)
           </span>
           <input
+            id="zip_code"
             name="zip_code"
             inputMode="numeric"
             autoComplete="postal-code"
@@ -387,7 +411,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       </div>
 
       <label className="space-y-2">
-        <span className="text-sm font-semibold text-gray-600 dark:text-slate-400">Bio</span>
+        <span className="text-sm font-semibold text-gray-600 dark:text-slate-400">
+          Bio <span className="text-xs font-normal text-gray-500"> (optional)</span>
+        </span>
         <textarea
           name="bio"
           value={formState.bio}
@@ -398,7 +424,9 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       </label>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-50">Social links</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-50">
+          Social links <span className="text-sm font-normal text-gray-500"> (optional)</span>
+        </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {SOCIAL_FIELDS.map((field) => (
             <label key={field.key} className="space-y-1">
@@ -417,18 +445,22 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       </section>
 
       {/* Terms Agreement Checkbox */}
-      <div className="flex items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+      <div
+        className={`flex flex-wrap items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 ${termsMissing ? 'ring-1 ring-red-500' : ''}`}
+      >
         <input
           type="checkbox"
           id="terms-agreement"
           checked={hasExistingConsent || agreedToTerms}
           disabled={hasExistingConsent}
+          aria-invalid={termsMissing}
+          aria-describedby={termsMissing ? 'terms-error' : undefined}
           onChange={(e) => setAgreedToTerms(e.target.checked)}
           className="mt-1 h-4 w-4 rounded border-gray-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
         />
         <label
           htmlFor="terms-agreement"
-          className={`text-sm ${hasExistingConsent ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}`}
+          className={`flex-1 text-sm ${hasExistingConsent ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}`}
         >
           I agree to the{' '}
           <a
@@ -458,14 +490,14 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             Community Guidelines
           </a>
         </label>
+        {termsMissing && (
+          <p id="terms-error" className="basis-full text-sm text-red-600 dark:text-red-400">
+            Check the box to agree before saving.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
-        {submitError && (
-          <p className="text-sm text-red-600 dark:text-red-400 font-medium text-center">
-            {submitError}
-          </p>
-        )}
         <button
           type="submit"
           disabled={updateProfile.isPending || validationStatus === 'validating'}

@@ -175,6 +175,41 @@ describe('ProfileEditPage', () => {
     expect(pushMock).toHaveBeenCalledWith(destination);
   });
 
+  it('shows a new member every missing field at once and takes them to the first', () => {
+    setHooksToDefault();
+    useUserProfileMock.mockReturnValue(
+      createProfileQuery({
+        data: { ...defaultProfile, first_name: '', last_name: '', zip_code: '' },
+      })
+    );
+    render(<ProfileEditPage />);
+    expect(screen.getByRole('heading', { name: 'Set up your profile' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Back to Profile/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+
+    expect(mutateMock).not.toHaveBeenCalled();
+    const firstName = screen.getByLabelText(/First name/i);
+    expect(firstName).toHaveFocus();
+    expect(firstName).toHaveAccessibleDescription('Enter your first name.');
+    expect(screen.getByLabelText(/Last name/i)).toHaveAccessibleDescription(
+      'Enter your last name.'
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Enter a 5-digit US ZIP code.');
+    expect(screen.getByLabelText(/I agree to the/i)).toHaveAccessibleDescription(
+      'Check the box to agree before saving.'
+    );
+
+    // Fixing a field clears its error; the next save goes to what's still missing.
+    fireEvent.change(firstName, { target: { value: 'Nora' } });
+    fireEvent.change(screen.getByLabelText(/Last name/i), { target: { value: 'Newbie' } });
+    expect(screen.queryByText('Enter your first name.')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/ZIP code/i), { target: { value: '94110' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+    expect(screen.getByLabelText(/I agree to the/i)).toHaveFocus();
+    expect(mutateMock).not.toHaveBeenCalled();
+  });
+
   it('shows loading state when user or profile data is loading', () => {
     useUserMock.mockReturnValue({ user: null, session: null, loading: true, signOut: jest.fn() });
     useUserProfileMock.mockReturnValue(
