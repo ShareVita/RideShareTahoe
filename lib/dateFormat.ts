@@ -85,6 +85,18 @@ export function notYetDepartedFilter(now = new Date()): string {
 }
 
 /**
+ * True once a ride's Tahoe departure time has passed. Requests and invitations
+ * still open by then have expired.
+ */
+export function hasDeparted(
+  ride: { departure_date: string; departure_time: string },
+  now = Date.now()
+): boolean {
+  const departure = tahoeDateTime(ride.departure_date, ride.departure_time);
+  return departure !== null && departure.getTime() < now;
+}
+
+/**
  * Convert a Tahoe wall-clock date/time to an instant. Reject invalid dates and
  * the spring DST gap; choose standard time (the later occurrence) in the fall,
  * matching PostgreSQL's AT TIME ZONE disambiguation.

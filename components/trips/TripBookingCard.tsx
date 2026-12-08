@@ -1,6 +1,6 @@
 import type { TripBooking, ProfileType, RidePostType } from '@/app/community/types';
 import Image from 'next/image';
-import { formatDateLabel, formatTimeLabel, TAHOE_TIME_ZONE } from '@/lib/dateFormat';
+import { formatDateLabel, formatTimeLabel, hasDeparted, TAHOE_TIME_ZONE } from '@/lib/dateFormat';
 
 interface TripBookingCardProps {
   booking: TripBooking;
@@ -34,6 +34,10 @@ export default function TripBookingCard({
   // Allow messaging if the ride is active.
   const counterpartDeleted = !!otherPerson.deleted_at;
   const canMessage = isRideActive && !counterpartDeleted;
+  // A request or invitation nobody answered before the ride left can't be acted on.
+  const expired =
+    (booking.status === 'pending' || booking.status === 'invited') && hasDeparted(ride);
+  const canRespond = !counterpartDeleted && !expired;
 
   const statusColors = {
     pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
@@ -41,15 +45,17 @@ export default function TripBookingCard({
     cancelled: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
     completed: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
     invited: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
+    expired: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   };
+  const badgeStatus = expired ? 'expired' : booking.status;
 
   const departureDateLabel = formatDateLabel(ride.departure_date);
   const pickupTime = booking.pickup_time ? new Date(booking.pickup_time) : null;
   const statusBadge = (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[booking.status]}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[badgeStatus]}`}
     >
-      {booking.status}
+      {badgeStatus}
     </span>
   );
 
@@ -148,7 +154,7 @@ export default function TripBookingCard({
             Message
           </button>
 
-          {!counterpartDeleted && !isDriver && booking.status === 'pending' && onCancelRequest && (
+          {canRespond && !isDriver && booking.status === 'pending' && onCancelRequest && (
             <button
               type="button"
               onClick={() => void onCancelRequest(booking.id)}
@@ -160,7 +166,7 @@ export default function TripBookingCard({
           )}
 
           {/* Driver Actions for Pending Requests */}
-          {!counterpartDeleted && isDriver && booking.status === 'pending' && (
+          {canRespond && isDriver && booking.status === 'pending' && (
             <>
               <button
                 className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
@@ -180,7 +186,7 @@ export default function TripBookingCard({
           )}
 
           {/* Passenger Actions for Invitations */}
-          {!counterpartDeleted && !isDriver && booking.status === 'invited' && (
+          {canRespond && !isDriver && booking.status === 'invited' && (
             <>
               <button
                 className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
@@ -199,7 +205,7 @@ export default function TripBookingCard({
             </>
           )}
 
-          {!counterpartDeleted && isDriver && booking.status === 'invited' && (
+          {canRespond && isDriver && booking.status === 'invited' && (
             <span className="self-center text-sm font-medium text-indigo-600 dark:text-indigo-400">
               Invitation Sent
             </span>

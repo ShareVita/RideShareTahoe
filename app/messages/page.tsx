@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import { validateUUID } from '@/libs/validation';
-import { TAHOE_TIME_ZONE } from '@/lib/dateFormat';
+import { hasDeparted, TAHOE_TIME_ZONE } from '@/lib/dateFormat';
 
 import ReportModal from '@/components/ReportModal';
 import toast from 'react-hot-toast';
@@ -24,6 +24,7 @@ interface Ride {
   start_location: string;
   end_location: string;
   departure_date: string;
+  departure_time: string;
 }
 
 interface Conversation {
@@ -158,7 +159,7 @@ export default function MessagesPage() {
           *,
           participant1:profiles!conversations_participant1_id_fkey(id, first_name, last_name, profile_photo_url, deleted_at),
           participant2:profiles!conversations_participant2_id_fkey(id, first_name, last_name, profile_photo_url, deleted_at),
-          ride:rides(id, title, start_location, end_location, departure_date)
+          ride:rides(id, title, start_location, end_location, departure_date, departure_time)
         `
         )
         .or(`participant1_id.eq.${user.id},participant2_id.eq.${user.id}`)
@@ -648,10 +649,17 @@ export default function MessagesPage() {
                           {bookingRequests.map((request) => {
                             const bookingId = request.id ?? request.booking_id;
                             const isUserDriver = request.driver_id === user?.id;
-                            const canAct = isUserDriver
-                              ? request.status === 'pending'
-                              : request.status === 'invited';
-                            const canCancelRequest = !isUserDriver && request.status === 'pending';
+                            const expired =
+                              request.status !== 'confirmed' &&
+                              !!currentConversation.ride &&
+                              hasDeparted(currentConversation.ride);
+                            const canAct =
+                              !expired &&
+                              (isUserDriver
+                                ? request.status === 'pending'
+                                : request.status === 'invited');
+                            const canCancelRequest =
+                              !expired && !isUserDriver && request.status === 'pending';
                             const otherPersonName = isUserDriver
                               ? `${request.passenger?.first_name ?? 'Passenger'} ${request.passenger?.last_name ?? ''}`.trim()
                               : `${request.driver?.first_name ?? 'Driver'} ${request.driver?.last_name ?? ''}`.trim();
@@ -667,11 +675,15 @@ export default function MessagesPage() {
                                   timeZoneName: 'short',
                                 })
                               : 'Time TBD';
-                            const statusLabel = {
-                              pending: isUserDriver ? 'Wants a seat' : 'Waiting for the driver',
-                              invited: isUserDriver ? 'Invited' : 'Invited you',
-                              confirmed: 'Confirmed',
-                            }[request.status];
+                            const statusLabel = expired
+                              ? request.status === 'invited'
+                                ? 'Invitation expired'
+                                : 'Request expired'
+                              : {
+                                  pending: isUserDriver ? 'Wants a seat' : 'Waiting for the driver',
+                                  invited: isUserDriver ? 'Invited' : 'Invited you',
+                                  confirmed: 'Confirmed',
+                                }[request.status];
                             const actionInProgress = bookingId
                               ? bookingActionLoadingIds.includes(bookingId)
                               : false;
