@@ -117,7 +117,7 @@ export const fetchPassengerRides = async (
   currentUser: CommunityUser | null,
   options?: FetchPassengerRidesOptions
 ): Promise<FetchAllRidesResponse> => {
-  return fetchAllRides(supabase, currentUser, options?.page, options?.pageSize, 'passenger', {
+  return fetchAllRides(supabase, currentUser, options?.page, options?.pageSize, ['passenger'], {
     departureFilter: options?.departureFilter,
     destinationFilter: options?.destinationFilter,
   });
@@ -218,13 +218,14 @@ export interface FetchAllRidesResponse {
 }
 
 /**
- * Fetches all active ride posts (both driver and passenger types) with pagination.
+ * Fetches active ride posts with pagination, of every posting type unless `postingTypes` is given.
  * Excludes rides owned by the current user.
  *
  * @param supabase - Supabase client instance
  * @param currentUser - Current authenticated user (optional)
  * @param page - Page number (1-indexed)
  * @param pageSize - Number of rides per page
+ * @param postingTypes - Only posts of these types, such as driver and flexible for rides on offer
  * @returns Paginated rides with total count and hasMore flag
  */
 export const fetchAllRides = async (
@@ -232,7 +233,7 @@ export const fetchAllRides = async (
   currentUser: CommunityUser | null,
   page: number = 1,
   pageSize: number = 20,
-  postingType?: 'driver' | 'passenger',
+  postingTypes?: readonly RidePostType['posting_type'][],
   filters?: FetchAllRidesFilters
 ): Promise<FetchAllRidesResponse> => {
   const from = (page - 1) * pageSize;
@@ -285,8 +286,8 @@ export const fetchAllRides = async (
     .or(notYetDepartedFilter());
 
   // Filter by posting type if provided
-  if (postingType) {
-    baseQuery = baseQuery.eq('posting_type', postingType);
+  if (postingTypes) {
+    baseQuery = baseQuery.in('posting_type', postingTypes);
   }
 
   const boundingBox = (
