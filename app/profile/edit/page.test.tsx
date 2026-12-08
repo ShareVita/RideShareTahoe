@@ -151,14 +151,15 @@ describe('ProfileEditPage', () => {
     mutateMock.mockReset();
     pushMock.mockReset();
     window.history.replaceState({}, '', '/profile/edit');
+    globalThis.HTMLElement.prototype.scrollIntoView = jest.fn();
   });
 
   it.each([
     ['Jane', '/messages?thread=42', '/messages?thread=42'],
     ['', '/messages?thread=42', '/messages?thread=42'],
-    ['Jane', '//evil.test', '/community'],
+    ['Jane', '//evil.test', '/profile'],
     ['', '/login', '/onboarding/welcome'],
-    ['Jane', '', '/community'],
+    ['Jane', '', '/profile'],
     ['', '', '/onboarding/welcome'],
   ])('routes saved profile (%s, %s) to %s', async (firstName, next, destination) => {
     setHooksToDefault();
@@ -347,6 +348,33 @@ describe('ProfileEditPage', () => {
         show_in_buddies: false,
       })
     );
+  });
+
+  it('saves a social @handle as a link, and asks again for a value that cannot be one', () => {
+    setHooksToDefault();
+    useUserProfileMock.mockReturnValue(
+      createProfileQuery({ data: { ...defaultProfile, facebook_url: 'Jane Doe' } })
+    );
+    render(<ProfileEditPage />);
+    fireEvent.change(screen.getByLabelText(/^Instagram/), { target: { value: '@jane.skis' } });
+    fireEvent.click(screen.getByLabelText(/I agree to the/i));
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+
+    const facebook = screen.getByLabelText(/^Facebook/);
+    expect(mutateMock).not.toHaveBeenCalled();
+    expect(facebook).toHaveFocus();
+    expect(facebook).toHaveAccessibleDescription(
+      'Enter your Facebook @handle or a link, or clear this.'
+    );
+
+    fireEvent.change(facebook, { target: { value: 'facebook.com/jane.doe' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+    expect(mutateMock.mock.calls[0][0].profileData).toMatchObject({
+      facebook_url: 'https://facebook.com/jane.doe',
+      instagram_url: 'https://www.instagram.com/jane.skis',
+      linkedin_url: 'https://linkedin.com/in/jane',
+      airbnb_url: null,
+    });
   });
 
   it('shows success state once the mutation completes', async () => {
