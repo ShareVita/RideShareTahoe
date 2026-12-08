@@ -210,6 +210,30 @@ export type Database = {
           },
         ];
       };
+      newsletter_issues: {
+        Row: {
+          approved_at: string | null;
+          created_at: string;
+          issue_date: string;
+          preview_sent_at: string | null;
+          sent_at: string | null;
+        };
+        Insert: {
+          approved_at?: string | null;
+          created_at?: string;
+          issue_date: string;
+          preview_sent_at?: string | null;
+          sent_at?: string | null;
+        };
+        Update: {
+          approved_at?: string | null;
+          created_at?: string;
+          issue_date?: string;
+          preview_sent_at?: string | null;
+          sent_at?: string | null;
+        };
+        Relationships: [];
+      };
       profile_socials: {
         Row: {
           airbnb_url: string | null;
@@ -1053,6 +1077,15 @@ export type Database = {
       is_live_account: { Args: { account_id?: string }; Returns: boolean };
       is_profile_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_user_blocked: { Args: { other_user_id: string }; Returns: boolean };
+      newsletter_recipients: {
+        Args: { p_issue_date: string };
+        Returns: {
+          email: string;
+          first_name: string | null;
+          id: string;
+          last_sign_in_at: string | null;
+        }[];
+      };
       search_users: {
         Args: { page_number: number; page_size: number; search_term: string };
         Returns: {

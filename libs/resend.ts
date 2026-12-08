@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import type { CreateEmailOptions } from 'resend';
+import type { CreateBatchEmailOptions, CreateEmailOptions } from 'resend';
 import { createElement } from 'react';
 import config from '@/config';
 import striptags from 'striptags';
@@ -173,4 +173,29 @@ export const sendEmail = async ({
   }
 
   return data;
+};
+
+/**
+ * Sends up to 100 emails in one request. Resend sends each address it accepts
+ * and reports the others by index. A retry with the same `idempotencyKey`
+ * within 24 hours returns the first result instead of sending again.
+ *
+ * Returns the Resend email ID for each email, in order, or null for one that
+ * was rejected, with the reasons by index.
+ */
+export const sendBatch = async (emails: CreateBatchEmailOptions[], idempotencyKey: string) => {
+  await waitForRateLimit();
+  const { data, error } = await getResendClient().batch.send(emails, {
+    idempotencyKey,
+    batchValidation: 'permissive',
+  });
+  if (error) throw new Error(`${error.name}: ${error.message}`, { cause: error });
+
+  const rejected = new Map(data.errors.map(({ index, message }) => [index, message]));
+  // `data` lists only the accepted emails, in the order they were given.
+  const accepted = data.data[Symbol.iterator]();
+  const ids = emails.map((_email, index) =>
+    rejected.has(index) ? null : (accepted.next().value?.id ?? null)
+  );
+  return { ids, rejected };
 };
