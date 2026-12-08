@@ -8,7 +8,7 @@ import {
 import { sendConversationMessage } from '@/lib/supabase/conversations';
 import { z } from 'zod';
 import type { Database } from '@/types/database.types';
-import { formatDayLabel, TAHOE_TIME_ZONE, tahoeDate } from '@/lib/dateFormat';
+import { formatDayLabel, hasDeparted, TAHOE_TIME_ZONE, tahoeDate } from '@/lib/dateFormat';
 
 const bookingActionSchema = z.object({
   action: z.enum(['approve', 'deny', 'cancel']),
@@ -79,6 +79,12 @@ export async function PATCH(
         { error: 'Invalid action for the current booking state' },
         { status: 400 }
       );
+    }
+
+    // Open requests and invitations expire when the ride leaves. Answering one
+    // late would only email the other person about a trip that already happened.
+    if (booking.ride && hasDeparted(booking.ride)) {
+      return NextResponse.json({ error: 'This ride has already left' }, { status: 400 });
     }
 
     const nextStatus = body.action === 'approve' ? 'confirmed' : 'cancelled';

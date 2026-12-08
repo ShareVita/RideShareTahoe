@@ -8,7 +8,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createTripBookingSchema } from '@/libs/validations/trips';
 import { z } from 'zod';
 import { sendConversationMessage } from '@/lib/supabase/conversations';
-import { formatDateLabel, formatDayLabel, formatTimeLabel, tahoeDateTime } from '@/lib/dateFormat';
+import {
+  formatDateLabel,
+  formatDayLabel,
+  formatTimeLabel,
+  hasDeparted,
+  tahoeDateTime,
+} from '@/lib/dateFormat';
 
 /**
  * Creates a new trip booking request.
@@ -62,8 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     // A page opened before the ride left can still show its Request button.
-    const departure = tahoeDateTime(ride.departure_date, ride.departure_time);
-    if (departure && departure.getTime() < Date.now()) {
+    if (hasDeparted(ride)) {
       return NextResponse.json({ error: 'This ride has already left' }, { status: 400 });
     }
 

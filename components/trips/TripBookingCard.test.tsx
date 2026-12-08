@@ -37,6 +37,13 @@ const booking = {
 } as unknown as TripBooking;
 
 describe('TripBookingCard', () => {
+  // The fixture ride leaves at 4:30 PM PST on Jan 5, 2026; most tests run before then.
+  let now: jest.SpyInstance;
+  beforeEach(() => {
+    now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-01-01T12:00:00Z'));
+  });
+  afterEach(() => now.mockRestore());
+
   it('groups driver bookings by ride identity and keeps passenger actions inside management', () => {
     const onUpdateStatus = jest.fn();
     const onMessage = jest.fn();
@@ -179,6 +186,37 @@ describe('TripBookingCard', () => {
     expect(screen.getByText('4:30 PM')).toBeInTheDocument();
     expect(screen.getByText('4:30 PM PST')).toBeInTheDocument();
     expect(screen.getByText('Pacific time')).toBeInTheDocument();
+  });
+
+  it('shows a request or invitation nobody answered before the ride left as expired, without actions', () => {
+    // 5:00 PM PST on Jan 5, half an hour after the ride left.
+    now.mockReturnValue(Date.parse('2026-01-06T01:00:00Z'));
+    const onUpdateStatus = jest.fn();
+    const { unmount } = render(
+      <TripBookingCard
+        booking={booking}
+        role="driver"
+        onUpdateStatus={onUpdateStatus}
+        onMessage={jest.fn()}
+      />
+    );
+    expect(screen.getByText('expired')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <TripBookingCard
+        booking={{ ...booking, status: 'invited' }}
+        role="passenger"
+        onUpdateStatus={onUpdateStatus}
+        onMessage={jest.fn()}
+        onCancelRequest={jest.fn()}
+      />
+    );
+    expect(screen.getByText('expired')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept Invitation' })).not.toBeInTheDocument();
+    expect(onUpdateStatus).not.toHaveBeenCalled();
   });
 
   it('targets return booking and ride identities for actions', () => {

@@ -22,7 +22,8 @@ describe('PATCH /api/trips/bookings/[bookingId]', () => {
     result = {
       data: { id: 'booking-1' } as { id: string } | null,
       error: null as { code: string; message: string } | null,
-    }
+    },
+    ride: Record<string, string> = {}
   ) {
     const booking = {
       id: 'booking-1',
@@ -32,7 +33,7 @@ describe('PATCH /api/trips/bookings/[bookingId]', () => {
       ride_id: 'ride-1',
       pickup_location: 'Downtown',
       pickup_time: '2025-12-25T17:15:00Z',
-      ride: { title: 'Mountain Run', available_seats: 0 },
+      ride: { title: 'Mountain Run', available_seats: 0, ...ride },
       passenger: { first_name: 'Rider', last_name: 'Guest' },
       driver: { first_name: 'Driver', last_name: 'Test' },
     };
@@ -148,6 +149,27 @@ describe('PATCH /api/trips/bookings/[bookingId]', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'No seats available' });
     expect(sendConversationMessage).not.toHaveBeenCalled();
+  });
+
+  // Now is 8:00 AM PST on Dec 8; 07:30 left half an hour ago and 08:30 hasn't
+  // left yet. Read as UTC, or by date alone, both would look the same.
+  it.each([
+    ['07:30:00', 400],
+    ['08:30:00', 200],
+  ])('treats a request on a ride leaving at %s as expired: %i', async (time, code) => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-08T16:00:00Z'));
+    const { mutation } = setup('pending', 'driver', undefined, {
+      departure_date: '2026-12-08',
+      departure_time: time,
+    });
+    const response = await act('approve');
+    now.mockRestore();
+    expect(response.status).toBe(code);
+    if (code === 400) {
+      expect(await response.json()).toEqual({ error: 'This ride has already left' });
+      expect(mutation.maybeSingle).not.toHaveBeenCalled();
+      expect(sendConversationMessage).not.toHaveBeenCalled();
+    }
   });
 
   it.each(['approve', 'deny', 'cancel'])(
