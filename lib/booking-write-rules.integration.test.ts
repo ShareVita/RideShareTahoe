@@ -305,7 +305,7 @@ describe('Booking, review and message write rules over real Auth/PostgREST', () 
       (
         await actor.client
           .from('trip_bookings')
-          .update({ [field]: value })
+          .update({ [field]: value } as Tables['trip_bookings']['Update'])
           .eq('id', booking.id)
       ).error
     ).not.toBeNull();
@@ -451,7 +451,7 @@ describe('Booking, review and message write rules over real Auth/PostgREST', () 
       (
         await passenger.client
           .from('reviews')
-          .update({ [field]: value })
+          .update({ [field]: value } as Tables['reviews']['Update'])
           .eq('id', original.id)
       ).error
     ).not.toBeNull();

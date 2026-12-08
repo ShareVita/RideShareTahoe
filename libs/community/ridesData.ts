@@ -476,7 +476,10 @@ export const updateRide = async (
   delete cleanUpdates.id;
   delete cleanUpdates.created_at;
 
-  const { error } = await supabase.from('rides').update(cleanUpdates).eq('id', rideId);
+  const { error } = await supabase
+    .from('rides')
+    .update(cleanUpdates as Omit<typeof cleanUpdates, 'owner'>)
+    .eq('id', rideId);
 
   if (error) {
     console.error('Error updating ride:', error);
