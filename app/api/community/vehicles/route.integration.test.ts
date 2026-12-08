@@ -1,229 +1,151 @@
-const isVehicleIntegrationTest = process.env.RUN_INTEGRATION_TESTS === 'true';
-const describeVehicleIntegration = isVehicleIntegrationTest ? describe : describe.skip;
+/**
+ * @jest-environment node
+ */
+/**
+ * Vehicles API against a running local app and local Supabase: a member adds,
+ * lists, updates and deletes a car, and another member can't change or delete it.
+ *
+ * CI's database-only run does not start Next, so these report as skipped there.
+ * Run locally with the app on NEXT_PUBLIC_APP_URL (default http://localhost:3000):
+ *   RUN_HTTP_INTEGRATION_TESTS=true npm run test:integration
+ */
+import { createClient } from '@supabase/supabase-js';
 
-describeVehicleIntegration('Vehicles API Integration Test', () => {
-  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const USER_A_EMAIL = process.env.TEST_USER_A_EMAIL || 'alice@test.com';
-  const USER_A_PASSWORD = process.env.TEST_USER_A_PASSWORD || 'TestPassword123!';
-  const USER_B_EMAIL = process.env.TEST_USER_B_EMAIL || 'bob@test.com';
-  const USER_B_PASSWORD = process.env.TEST_USER_B_PASSWORD || 'TestPassword123!';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321';
+const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+const PASSWORD = 'TestPassword123!';
 
-  let userAToken: string;
-  let userBToken: string;
+const describeHttp =
+  process.env.RUN_INTEGRATION_TESTS === 'true' && process.env.RUN_HTTP_INTEGRATION_TESTS === 'true'
+    ? describe
+    : describe.skip;
+
+describeHttp('Vehicles API Integration Test', () => {
+  const options = { auth: { autoRefreshToken: false, persistSession: false } };
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, options);
+  const userIds: string[] = [];
+  let ownerToken: string;
+  let otherToken: string;
   let vehicleId: string;
 
-  describe('Authentication', () => {
-    let isServerRunning = false;
+  // Creates a confirmed member with a first name (the API requires a started
+  // profile before adding a car) and returns a session token for them.
+  const member = async (firstName: string) => {
+    const email = `vehicles-${firstName.toLowerCase()}-${Date.now()}@example.com`;
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password: PASSWORD,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    userIds.push(data.user.id);
+    const { error: profileError } = await admin
+      .from('profiles')
+      .update({ first_name: firstName })
+      .eq('id', data.user.id);
+    if (profileError) throw profileError;
+    const client = createClient(SUPABASE_URL, PUBLISHABLE_KEY, options);
+    const { data: signIn, error: signInError } = await client.auth.signInWithPassword({
+      email,
+      password: PASSWORD,
+    });
+    if (signInError) throw signInError;
+    return signIn.session.access_token;
+  };
 
-    beforeAll(async () => {
-      try {
-        const res = await fetch(`${APP_URL}`);
-        if (res.ok || res.status < 500) isServerRunning = true;
-      } catch {
-        // Dev server not running
-      }
+  const api = (token: string, path = '', init: RequestInit = {}) =>
+    fetch(`${APP_URL}/api/community/vehicles${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...init.headers,
+      },
     });
 
-    it('should authenticate User A', async () => {
-      if (!isServerRunning) return;
-      const response = await fetch(`${APP_URL}/api/auth/signin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: USER_A_EMAIL,
-          password: USER_A_PASSWORD,
-        }),
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.session).toBeDefined();
-      userAToken = data.session.access_token;
-    });
-
-    it('should authenticate User B', async () => {
-      if (!isServerRunning) return;
-      const response = await fetch(`${APP_URL}/api/auth/signin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: USER_B_EMAIL,
-          password: USER_B_PASSWORD,
-        }),
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.session).toBeDefined();
-      userBToken = data.session.access_token;
-    });
+  beforeAll(async () => {
+    if (!['localhost', '127.0.0.1'].includes(new URL(APP_URL).hostname)) {
+      throw new Error('Vehicle API fixtures require a local app');
+    }
+    expect((await fetch(APP_URL)).status).toBeLessThan(500);
+    ownerToken = await member('Owner');
+    otherToken = await member('Other');
   });
 
-  describe('Vehicle CRUD', () => {
-    it('should return empty list initially', async () => {
-      if (!userAToken) return;
+  afterAll(async () => {
+    if (userIds.length) await admin.from('vehicles').delete().in('owner_id', userIds);
+    for (const id of userIds) await admin.auth.admin.deleteUser(id);
+  });
 
-      const response = await fetch(`${APP_URL}/api/community/vehicles`, {
-        headers: {
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.vehicles).toBeDefined();
-      expect(Array.isArray(data.vehicles)).toBe(true);
-      // We can't guarantee it's empty if tests ran before, but we can check structure
+  it('rejects a car without a make', async () => {
+    const response = await api(ownerToken, '', {
+      method: 'POST',
+      body: JSON.stringify({ make: '', model: 'Outback' }),
     });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('Validation failed');
+  });
 
-    it('should fail to create vehicle with invalid data', async () => {
-      if (!userAToken) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-        body: JSON.stringify({
-          make: '', // Invalid
-          model: 'TestModel',
-        }),
-      });
-
-      expect(response.status).toBe(400);
-      const data = await response.json();
-      expect(data.error).toBe('Validation failed');
+  it('adds a car and lists it for its owner only', async () => {
+    const response = await api(ownerToken, '', {
+      method: 'POST',
+      body: JSON.stringify({
+        make: 'Subaru',
+        model: 'Outback',
+        year: 2023,
+        color: 'Green',
+        drivetrain: 'AWD',
+      }),
     });
+    expect(response.status).toBe(200);
+    const { vehicle } = await response.json();
+    expect(vehicle).toMatchObject({ make: 'Subaru', drivetrain: 'AWD' });
+    vehicleId = vehicle.id;
 
-    it('should create a new vehicle', async () => {
-      if (!userAToken) return;
+    const mine = await (await api(ownerToken)).json();
+    expect(mine.vehicles.map((v: { id: string }) => v.id)).toContain(vehicleId);
+    const theirs = await (await api(otherToken)).json();
+    expect(theirs.vehicles.map((v: { id: string }) => v.id)).not.toContain(vehicleId);
+  });
 
-      const response = await fetch(`${APP_URL}/api/community/vehicles`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-        body: JSON.stringify({
-          make: 'TestMake',
-          model: 'TestModel',
-          year: 2023,
-          color: 'TestColor',
-          license_plate: 'TEST1234',
-          drivetrain: 'AWD',
-        }),
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.vehicle).toBeDefined();
-      expect(data.vehicle.make).toBe('TestMake');
-      vehicleId = data.vehicle.id;
+  it("does not let another member change or delete someone's car", async () => {
+    const update = await api(otherToken, `/${vehicleId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        make: 'Hacked',
+        model: 'Outback',
+        year: 2023,
+        color: 'Green',
+        drivetrain: 'RWD',
+      }),
     });
+    expect(update.status).toBe(403);
+    const remove = await api(otherToken, `/${vehicleId}`, { method: 'DELETE' });
+    expect(remove.status).toBe(403);
 
-    it('should list vehicles and find the new one', async () => {
-      if (!userAToken) return;
+    const { data } = await admin.from('vehicles').select('make').eq('id', vehicleId).single();
+    expect(data?.make).toBe('Subaru');
+  });
 
-      const response = await fetch(`${APP_URL}/api/community/vehicles`, {
-        headers: {
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.vehicles).toBeDefined();
-      expect(Array.isArray(data.vehicles)).toBe(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const found = data.vehicles.find((v: any) => v.id === vehicleId);
-      expect(found).toBeDefined();
+  it('lets the owner update and then delete the car', async () => {
+    const update = await api(ownerToken, `/${vehicleId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        make: 'Toyota',
+        model: '4Runner',
+        year: 2021,
+        color: 'Silver',
+        drivetrain: '4WD',
+      }),
     });
+    expect(update.status).toBe(200);
+    expect((await update.json()).vehicle).toMatchObject({ make: 'Toyota', drivetrain: '4WD' });
 
-    it('should update the vehicle', async () => {
-      if (!userAToken || !vehicleId) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles/${vehicleId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-        body: JSON.stringify({
-          make: 'UpdatedMake',
-          model: 'TestModel',
-          year: 2023,
-          color: 'TestColor',
-          drivetrain: 'FWD',
-        }),
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      expect(data.vehicle.make).toBe('UpdatedMake');
-    });
-
-    it("should prevent User B from updating User A's vehicle", async () => {
-      if (!userBToken || !vehicleId) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles/${vehicleId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: `sb-access-token=${userBToken}`,
-        },
-        body: JSON.stringify({
-          make: 'HackedMake',
-          model: 'TestModel',
-          year: 2023,
-          color: 'TestColor',
-          drivetrain: 'RWD',
-        }),
-      });
-
-      expect(response.status).toBe(403); // Forbidden
-    });
-
-    it("should prevent User B from deleting User A's vehicle", async () => {
-      if (!userBToken || !vehicleId) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles/${vehicleId}`, {
-        method: 'DELETE',
-        headers: {
-          Cookie: `sb-access-token=${userBToken}`,
-        },
-      });
-
-      expect(response.status).toBe(403); // Forbidden
-    });
-
-    it('should delete the vehicle', async () => {
-      if (!userAToken || !vehicleId) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles/${vehicleId}`, {
-        method: 'DELETE',
-        headers: {
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-      });
-
-      expect(response.ok).toBe(true);
-    });
-
-    it('should verify deletion', async () => {
-      if (!userAToken) return;
-
-      const response = await fetch(`${APP_URL}/api/community/vehicles`, {
-        headers: {
-          Cookie: `sb-access-token=${userAToken}`,
-        },
-      });
-
-      expect(response.ok).toBe(true);
-      const data = await response.json();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const found = data.vehicles.find((v: any) => v.id === vehicleId);
-      expect(found).toBeUndefined();
-    });
+    const remove = await api(ownerToken, `/${vehicleId}`, { method: 'DELETE' });
+    expect(remove.status).toBe(200);
+    const { data } = await admin.from('vehicles').select('id').eq('id', vehicleId);
+    expect(data).toEqual([]);
   });
 });
