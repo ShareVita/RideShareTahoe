@@ -1,40 +1,20 @@
 import { renderHook, act } from '@testing-library/react';
+import { toast } from 'react-hot-toast';
 import { useRideActions } from './useRideActions';
-import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
 import type { RidePostType, CommunityUser } from '../types';
 
+jest.mock('react-hot-toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+
 describe('useRideActions', () => {
-  const mockSetMyRides = jest.fn();
-  const mockUser = { id: 'user-1' } as unknown as CommunityUser;
-  const mockFrom = jest.fn();
-  const mockUpdate = jest.fn();
-  const mockEq = jest.fn();
-
-  const mockSupabase = {
-    from: mockFrom,
-  } as unknown as CommunitySupabaseClient;
-
-  // Setup promise mocking helper
-  const mockEqPromise = jest.fn();
+  const setMyRides = jest.fn();
+  const user = { id: 'user-1' } as unknown as CommunityUser;
+  const fetchMock = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
-
-    // Default successful response
-    mockEqPromise.mockResolvedValue({ error: null });
-
-    // Setup the mocked return values
-    mockFrom.mockReturnValue({ update: mockUpdate });
-    mockUpdate.mockReturnValue({ eq: mockEq });
-
-    // Simplify the chain mock to avoid "nest functions > 4 levels"
-    mockEq.mockImplementation(() => ({
-      eq: () => mockEqPromise(),
-    }));
-
-    globalThis.confirm = jest.fn(() => true); // Default to yes
-    globalThis.alert = jest.fn();
-
+    globalThis.fetch = fetchMock;
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ridersNotified: 0 }) });
+    globalThis.confirm = jest.fn(() => true);
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -42,77 +22,39 @@ describe('useRideActions', () => {
     jest.restoreAllMocks();
   });
 
-  it('should require confirmation before deleting', async () => {
-    (globalThis.confirm as jest.Mock).mockReturnValue(false);
+  it('asks first, and does nothing when the driver says no or nobody is signed in', async () => {
+    (globalThis.confirm as jest.Mock).mockReturnValueOnce(false);
+    const { result } = renderHook(() => useRideActions(user, setMyRides));
+    await act(() => result.current.deletePost('post-1'));
 
-    const { result } = renderHook(() => useRideActions(mockSupabase, mockUser, mockSetMyRides));
+    const signedOut = renderHook(() => useRideActions(null, setMyRides));
+    await act(() => signedOut.result.current.deletePost('post-1'));
 
-    await act(async () => {
-      await result.current.deletePost('post-1');
-    });
-
-    expect(globalThis.confirm).toHaveBeenCalled();
-    expect(mockFrom).not.toHaveBeenCalled();
+    expect(globalThis.confirm).toHaveBeenCalledWith(expect.stringContaining('get a message'));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('should not proceed if user is missing', async () => {
-    const { result } = renderHook(() =>
-      useRideActions(mockSupabase, null as unknown as CommunityUser, mockSetMyRides)
+  it('deletes through the server, drops the post from the list, and says how many riders were told', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ridersNotified: 2 }) });
+    const { result } = renderHook(() => useRideActions(user, setMyRides));
+    await act(() => result.current.deletePost('post-1'));
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/rides/post-1', { method: 'DELETE' });
+    const keep = setMyRides.mock.calls[0][0];
+    expect(keep([{ id: 'post-1' }, { id: 'post-2' }] as unknown as RidePostType[])).toEqual([
+      { id: 'post-2' },
+    ]);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Post deleted. Your 2 riders got a message that it's cancelled."
     );
-
-    await act(async () => {
-      await result.current.deletePost('post-1');
-    });
-
-    expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('should delete post successfully', async () => {
-    const { result } = renderHook(() => useRideActions(mockSupabase, mockUser, mockSetMyRides));
+  it('keeps the post and says so when the server refuses', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+    const { result } = renderHook(() => useRideActions(user, setMyRides));
+    await act(() => result.current.deletePost('post-1'));
 
-    await act(async () => {
-      await result.current.deletePost('post-1');
-    });
-
-    expect(mockFrom).toHaveBeenCalledWith('rides');
-    expect(mockUpdate).toHaveBeenCalledWith({ status: 'inactive' });
-    expect(mockSetMyRides).toHaveBeenCalled();
-
-    // Test the filter function passed to setMyRides
-    const filterFn = mockSetMyRides.mock.calls[0][0];
-    const initialPosts = [{ id: 'post-1' }, { id: 'post-2' }] as unknown as RidePostType[];
-    const filteredPosts = filterFn(initialPosts);
-    expect(filteredPosts).toEqual([{ id: 'post-2' }]);
-
-    expect(globalThis.alert).toHaveBeenCalledWith('Post deleted successfully');
-  });
-
-  it('should handle Supabase errors', async () => {
-    // Override the promise to fail
-    mockEqPromise.mockResolvedValue({ error: { message: 'Database error' } });
-
-    const { result } = renderHook(() => useRideActions(mockSupabase, mockUser, mockSetMyRides));
-
-    await act(async () => {
-      await result.current.deletePost('post-1');
-    });
-
-    expect(mockSetMyRides).not.toHaveBeenCalled();
-    expect(globalThis.alert).toHaveBeenCalledWith(expect.stringContaining('Failed to delete post'));
-    expect(console.error).toHaveBeenCalled();
-  });
-
-  it('should handle unexpected errors', async () => {
-    // Override to throw
-    mockEqPromise.mockRejectedValue(new Error('Network error'));
-
-    const { result } = renderHook(() => useRideActions(mockSupabase, mockUser, mockSetMyRides));
-
-    await act(async () => {
-      await result.current.deletePost('post-1');
-    });
-
-    expect(mockSetMyRides).not.toHaveBeenCalled();
-    expect(globalThis.alert).toHaveBeenCalledWith('Failed to delete post: Unknown error');
+    expect(setMyRides).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('Couldn’t delete the post. Please try again.');
   });
 });

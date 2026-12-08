@@ -1,16 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
+import { toast } from 'react-hot-toast';
 import type { CommunityUser, RidePostType } from '../types';
 
 /**
  * Provides a helper for deleting ride posts created by the current user.
  *
- * @param supabase - Authenticated Supabase client scoped to the community schema.
  * @param user - Currently signed-in community user, if any.
  * @param setMyRides - State setter that keeps the local ride list in sync with Supabase.
  */
 export const useRideActions = (
-  supabase: CommunitySupabaseClient,
   user: CommunityUser | null,
   setMyRides: React.Dispatch<React.SetStateAction<RidePostType[]>>
 ) => {
@@ -21,7 +19,7 @@ export const useRideActions = (
       if (
         !user ||
         !confirm(
-          'Are you sure you want to delete this post? It will no longer be visible to other users, but existing conversations will be preserved.'
+          'Delete this post? Anyone with a seat or a request on it will get a message that the ride is cancelled. Your conversations stay in Messages.'
         )
       ) {
         return;
@@ -29,37 +27,25 @@ export const useRideActions = (
 
       try {
         setDeletingPost(postId);
-        const { error } = await supabase
-          .from('rides')
-          .update({ status: 'inactive' })
-          .eq('id', postId)
-          .eq('poster_id', user.id);
-
-        if (error) {
-          console.error('Error deleting post:', error);
-          alert(
-            'Failed to delete post: ' +
-              (typeof error === 'object' && error !== null && 'message' in error
-                ? (error as { message?: string }).message || 'Unknown error'
-                : 'Unknown error')
-          );
-          return;
-        }
+        const response = await fetch(`/api/rides/${postId}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(`Deleting the post answered ${response.status}`);
+        const { ridersNotified } = (await response.json()) as { ridersNotified: number };
 
         setMyRides((posts) => posts.filter((post) => post.id !== postId));
-        alert('Post deleted successfully');
+        toast.success(
+          ridersNotified === 0
+            ? 'Post deleted.'
+            : `Post deleted. ${ridersNotified === 1 ? 'Your rider' : `Your ${ridersNotified} riders`} got a message that it's cancelled.`
+        );
       } catch (error) {
         console.error('Error deleting post:', error);
-        alert('Failed to delete post: Unknown error');
+        toast.error('Couldn’t delete the post. Please try again.');
       } finally {
         setDeletingPost(null);
       }
     },
-    [supabase, setMyRides, user]
+    [setMyRides, user]
   );
 
-  return {
-    deletePost,
-    deletingPost,
-  };
+  return { deletePost, deletingPost };
 };
