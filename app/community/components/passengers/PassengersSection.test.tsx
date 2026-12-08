@@ -1,8 +1,16 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import type React from 'react';
+import { render as rtlRender, screen, waitFor, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PassengersSection } from './PassengersSection';
 import { fetchPassengerRides } from '@/libs/community/ridesData';
 import type { RidePostType, LocationFilterType, ProfileType } from '../../types';
 import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
+
+// The lists load through React Query; give each render its own client without retries.
+function render(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 // Mocks
 jest.mock('@/libs/community/ridesData', () => ({

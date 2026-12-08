@@ -1,4 +1,6 @@
-import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import type React from 'react';
+import { act, render as rtlRender, screen, waitFor, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RidesTab } from './FindRidesTab';
 import { PassengersSection } from './passengers/PassengersSection';
 import { fetchAllRides, fetchPassengerRides } from '@/libs/community/ridesData';
@@ -6,6 +8,12 @@ import { geocodeLocation } from '@/libs/geocoding';
 import type { RidePostType } from '../types';
 import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
 import type { CommunityUser } from '@/app/community/types';
+
+// The lists load through React Query; give each render its own client without retries.
+function render(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 
 // Mock dependencies
 jest.mock('@/libs/community/ridesData', () => ({
@@ -208,6 +216,41 @@ describe('RidesTab', () => {
     });
     expect(screen.getByLabelText('Departure Location')).toHaveValue('Truckee');
     expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
+  });
+
+  it('never replaces the current results with an older request that answers last', async () => {
+    const page = (id: string) => ({
+      rides: [{ id, departure_date: '2026-12-12', trip_direction: 'departure' }],
+      totalCount: 20,
+      hasMore: true,
+    });
+    // eslint-disable-next-line no-unused-vars
+    let answerStale: (value: ReturnType<typeof page>) => void = () => {};
+    (fetchAllRides as jest.Mock).mockImplementation(
+      (_supabase, _user, pageNumber: number, _size, _type, filters) => {
+        if (!filters.departureFilter) return Promise.resolve(page(`unfiltered-${pageNumber}`));
+        // A filtered page 2 is the stale request: it answers only after the fresh one.
+        if (pageNumber === 2) return new Promise((resolve) => (answerStale = resolve));
+        return Promise.resolve(page('filtered-1'));
+      }
+    );
+
+    render(
+      <RidesTab user={mockUser} supabase={mockSupabase} openMessageModal={mockOpenMessageModal} />
+    );
+    await screen.findByText('unfiltered-1');
+    fireEvent.click(screen.getByTestId('next-page'));
+    await screen.findByText('unfiltered-2');
+
+    // Searching from page 2 goes back to page 1 with the filter applied.
+    fireEvent.change(screen.getByLabelText('Departure Location'), { target: { value: 'Truckee' } });
+    fireEvent.click(screen.getByRole('button', { name: /search departure/i }));
+    await screen.findByText('filtered-1');
+
+    await act(async () => answerStale(page('stale-2')));
+    expect(screen.getByText('filtered-1')).toBeInTheDocument();
+    expect(screen.queryByText('stale-2')).not.toBeInTheDocument();
+    expect(screen.getByText('Page 1')).toBeInTheDocument();
   });
 
   it('should handle error state', async () => {

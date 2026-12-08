@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchProfiles } from '@/libs/community/profilesData';
 import MemberCard from './MemberCard';
 import { PaginationControls } from '../PaginationControls';
@@ -27,31 +28,25 @@ export default function CommunityMembersList({
   pageSize = MEMBERS_PAGE_SIZE,
 }: Readonly<CommunityMembersListProps>) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [members, setMembers] = useState<ProfileType[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(initialPage);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  const loadMembers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetchProfiles(supabase, currentPage, pageSize);
-      setMembers(response.profiles);
-      setTotalCount(response.totalCount);
-    } catch (err) {
-      console.error('Error loading members:', err);
-      setError('Failed to load community members. Please try again later.');
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, pageSize, supabase]);
-
-  useEffect(() => {
-    loadMembers();
-  }, [loadMembers]);
+  // Keyed by page, so a slow response for an earlier page is never shown.
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['community-members', currentPage, pageSize],
+    staleTime: 0,
+    queryFn: async () => {
+      try {
+        return await fetchProfiles(supabase, currentPage, pageSize);
+      } catch (err) {
+        console.error('Error loading members:', err);
+        throw err;
+      }
+    },
+  });
+  const members: ProfileType[] = data?.profiles ?? [];
+  const totalCount = data?.totalCount ?? 0;
+  const loading = isPending;
+  const error = isError ? 'Failed to load community members. Please try again later.' : null;
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -67,7 +62,9 @@ export default function CommunityMembersList({
 
       {loading && <MembersLoading />}
 
-      {error && <SectionError title="Community Members" message={error} onRetry={loadMembers} />}
+      {error && (
+        <SectionError title="Community Members" message={error} onRetry={() => void refetch()} />
+      )}
 
       {!loading && !error && members.length === 0 && (
         <SectionEmpty
