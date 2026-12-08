@@ -8,10 +8,10 @@ RideShareTahoe connects drivers and passengers traveling between the Bay Area an
 
 ## Features
 
-- � **Rideshare Matching** - Connect with drivers and passengers for trips to/from Tahoe
+- 🚗 **Rideshare Matching** - Connect with drivers and passengers for trips to/from Tahoe
 - 📍 **Smart Location Privacy** - Approximate locations keep your exact address safe
-- 🔒 **Trust & Safety** - Verified profiles and community ratings
-- � **Secure Messaging** - Chat with potential travel buddies without sharing personal info
+- 🔒 **Trust & Safety** - Member profiles, reviews after trips, and blocking and reporting
+- 💬 **Secure Messaging** - Chat with potential travel buddies without sharing personal info
 - 🌲 **Community Focused** - Built for skiers, snowboarders, and Tahoe lovers
 
 ## Tech Stack
@@ -77,6 +77,7 @@ RideShareTahoe connects drivers and passengers traveling between the Bay Area an
 - `task services:start` / `task services:stop`: manually control the local Supabase stack.
 - `task db:reset`: reset the database if migrations are out of sync.
 - `npm run lint`, `npm run test`, `npm run build`: validation tools the project runs in CI.
+- `npm run test:integration`: tests against local Supabase. See [docs/tests/README.md](docs/tests/README.md) for setup and a manual two-account run.
 - `npm run preview`: build and serve the production Next.js output locally.
 - `npm run db:types`: regenerate typed Supabase contracts from the local database after applying migrations. Never use production credentials for local development.
 
@@ -88,45 +89,18 @@ CI validates changes without writing the production database. `pr.yml` validates
 
 Configure the verified `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` as secrets in that protected environment. The job fails before connecting if either is missing. It connects through the project's IPv4 session pooler (`SUPABASE_POOLER_HOST` in `ci.yml`) because GitHub runners have no IPv6, so it needs no Supabase access token. Never paste these values into issues, logs, or chat.
 
-Before dispatching the migration job for the October 2026 security migrations, run these read-only checks:
-
-- `npx supabase migration list --linked`: production history must match `supabase/migrations` up to `20260109000001`.
-- In the Supabase SQL editor, this must return no rows, or `20261006000001_lifecycle_constraints.sql` fails after the previous migration has already committed:
-
-  ```sql
-  SELECT user_id, count(*) FROM account_deletion_requests
-  WHERE status IN ('pending', 'processing') GROUP BY user_id HAVING count(*) > 1;
-  ```
-
-- Before `20261008000000_write_rules.sql`, this must return no rows. Reconcile duplicate reviews explicitly; the unique index never silently deletes existing reviews:
-
-  ```sql
-  SELECT booking_id, reviewer_id, count(*) FROM reviews
-  WHERE booking_id IS NOT NULL GROUP BY booking_id, reviewer_id HAVING count(*) > 1;
-  ```
-
-Deploy the application before applying these migrations: the public ride board on the current `main` reads tables these migrations close to anonymous visitors.
-
-Coordinate this as a maintenance cutover after the service-role key is verified. The new message/block/unblock quota calls may fail closed until `20261007000001_rate_limit_service_role.sql` is applied, and new preference/login features need their migrations. Do not claim a zero-downtime rollout or activate any jobs in this interval; verify the deployed app again after migration.
+Each migration decides whether the app or the database change ships first. If a migration removes access or columns the running app uses, deploy the app first; if new code needs the migration, apply it first. Say which in the pull request.
 
 For database security verification when full Supabase cannot run, `scripts/test-horizontal-security.sh` replays migrations and runs real PostgreSQL RLS/trigger regression checks in a new disposable native database. It is not a substitute for Supabase authentication or browser end-to-end checks.
 
-### Atomic booking capacity
+### Booking capacity
 
-For the later `20261010000000_atomic_booking_capacity.sql` rollout, apply the
-database migration **before** promoting the matching application. Unlike the
-earlier security cutover above, the new routes remove application-side seat
-writes and require the database accounting triggers. The old routes remain
-compatible after migration: their stale counter writes are ignored by the
-database-derived counter.
-
+The database, not the app, counts seats (`20261010000000_atomic_booking_capacity.sql`).
 Driver availability is total seats minus invited, confirmed and completed
 bookings. Pending requests reserve nothing; accepting an invitation does not
 reserve twice, and cancellation restores capacity in the same transaction.
 Capacity edits cannot reduce seats below reservations. Unknown total capacity
-and passenger/flexible posts remain untracked. Migration reconciliation preserves
-ride timestamps and existing booking history; inspect legacy capacity values and
-take a verified backup first. This rollout does not enable account deletion.
+and passenger/flexible posts remain untracked.
 
 ## Scheduled jobs
 
@@ -135,20 +109,27 @@ take a verified backup first. This rollout does not enable account deletion.
 | Route                                | Schedule    | Does                                                     |
 | ------------------------------------ | ----------- | -------------------------------------------------------- |
 | `/api/cron/process-deletions`        | daily 11:00 | Deletes accounts whose 30-day deletion window has passed |
-| `/api/cron/process-scheduled-emails` | daily 16:00 | Sends due nurture and reminder emails                    |
+| `/api/cron/process-scheduled-emails` | daily 16:00 | Sends due day-3 and day-30 onboarding emails             |
+
+The email job sends only emails due within the last 2 days. Anything more overdue
+is marked `cancelled` and kept, so turning sending back on after a pause never
+sends stale "3 days after you joined" emails.
 
 Authentication is not activation. All deletion entry points additionally require
 `ACCOUNT_DELETION_ENABLED=true`; scheduled email processing additionally requires
 `SCHEDULED_EMAILS_ENABLED=true`; re-engagement processing independently requires
 `REENGAGEMENT_EMAILS_ENABLED=true`. All default to disabled, even if an existing
-scheduler secret is already configured. Leave these flags disabled during rollout.
+scheduler secret is already configured.
+
+In production, scheduled emails are on (`CRON_SECRET` and `SCHEDULED_EMAILS_ENABLED`
+are set). Account deletion and re-engagement emails are off.
 
 Vercel's scheduled runs send `CRON_SECRET`. Deletion processing has two other entry points:
 
 - the cron routes also accept `CRON_SECRET_TOKEN` (for schedulers other than Vercel);
 - an admin can run deletion processing with `POST /api/admin/process-deletions`.
 
-Until the reconciliation below is finished, leave **both** `CRON_SECRET` and `CRON_SECRET_TOKEN` unset and do not call the admin processing endpoint.
+Because the scheduler secret is set, `ACCOUNT_DELETION_ENABLED` is the only thing keeping deletion off. Don't set it, and don't call the admin processing endpoint, until the reconciliation below is finished.
 
 **Before enabling deletion processing by any of those paths**, reconcile every open deletion request by hand. Before this release, "cancel deletion" left the request `pending` and only moved its date later, so the first deletion run would delete members who believe they cancelled. No query can prove which rows those are, so this is a manual review, not a script.
 
@@ -179,7 +160,7 @@ Until the reconciliation below is finished, leave **both** `CRON_SECRET` and `CR
 
 3. Treat every `processing` row separately. A worker may already be deleting the account, and marking the row cancelled does not stop that request. Establish that no worker or Auth deletion remains in flight, check whether the Auth account still exists, and reconcile the exact claim before changing its state. Do not assume a legacy processing row could never have had a worker. Do not enable processing while any processing row is unexplained.
 
-4. Set `ACCOUNT_DELETION_ENABLED=true` only after reconciling all requests, verifying the deployed shared-history retention and Storage-owner fences, and completing the [Storage orphan-cleanup and cache readiness checks](docs/account-deletion-retention.md). Unpublished in-flight upload bytes require Storage's own cleanup; the account worker's object listing cannot discover them. Configure scheduler authorization separately. Set `SCHEDULED_EMAILS_ENABLED=true` only after reviewing the queued email backlog and validating unsubscribe links and delivery. Changing Vercel environment variables requires a deployment to take effect.
+4. Set `ACCOUNT_DELETION_ENABLED=true` only after reconciling all requests, verifying the deployed shared-history retention and Storage-owner fences, and completing the [Storage orphan-cleanup and cache readiness checks](docs/account-deletion-retention.md). Unpublished in-flight upload bytes require Storage's own cleanup; the account worker's object listing cannot discover them. Changing Vercel environment variables requires a deployment to take effect.
 
 `/api/cron/process-reengage-emails` is deliberately **not** scheduled. Its indexed latest-login lookup now uses server-ingested, post-rollout evidence; missing legacy history means unknown, not inactive. Login activity recording is best-effort and does not block authentication. Before enabling `REENGAGEMENT_EMAILS_ENABLED`, verify ingestion reliability and the selected audience, and review opt-outs and recent successful-send history. `scripts/setup-deletion-cron.sh` prints instructions for schedulers other than Vercel.
 
@@ -189,6 +170,7 @@ Until the reconciliation below is finished, leave **both** `CRON_SECRET` and `CR
 npm run lint
 task db:reset   # optional; useful before seeding or migrations
 npm run test
+npm run test:integration   # needs local Supabase; see docs/tests/README.md
 ```
 
 ## Contributing & support
