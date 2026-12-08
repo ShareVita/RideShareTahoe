@@ -109,7 +109,7 @@ describe('renderNewsletter', () => {
   it('adds the approval banner only to Kaia’s preview', () => {
     const approveUrl = `${app}/newsletter/approve?issue=2026-12-10&token=abc`;
     const preview = renderNewsletter(content(), reader, app, { approveUrl, recipientCount: 1093 });
-    expect(preview.html).toContain(`href="${approveUrl.replace('&', '&amp;')}"`);
+    expect(preview.html).toContain(`href="${approveUrl.replaceAll('&', '&amp;')}"`);
     expect(preview.text).toContain('this goes to 1,093 members around 3 pm Pacific on Thu, Dec 10');
     expect(renderNewsletter(content(), reader, app).html).not.toContain('Approve');
   });
