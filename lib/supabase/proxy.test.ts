@@ -149,17 +149,22 @@ describe('updateSession', () => {
 
   it('mirrors cookies from supabase into request and response when setAll is called', async () => {
     const responseCookiesSet = jest.fn();
-    const mockNextResponse = { cookies: { set: responseCookiesSet } };
+    const responseHeaders = new Headers();
+    const mockNextResponse = { cookies: { set: responseCookiesSet }, headers: responseHeaders };
     const NextResponseMock = {
       next: jest.fn().mockReturnValue(mockNextResponse),
       redirect: jest.fn(),
     };
 
     const createServerClientMock = jest.fn().mockImplementation((...args: unknown[]) => {
-      // eslint-disable-next-line no-unused-vars
-      const opts = args[2] as unknown as { cookies: { setAll: (c: CookieToSet[]) => void } };
+      const opts = args[2] as unknown as {
+        // eslint-disable-next-line no-unused-vars
+        cookies: { setAll: (c: CookieToSet[], h: Record<string, string>) => void };
+      };
       const cookiesToSet: CookieToSet[] = [{ name: 'sup', value: 'val', options: { path: '/' } }];
-      opts.cookies.setAll(cookiesToSet);
+      opts.cookies.setAll(cookiesToSet, {
+        'Cache-Control': 'private, no-cache, no-store, must-revalidate, max-age=0',
+      });
       return { auth: { getClaims: async () => ({ data: { claims: { sub: 'u' } } }) } };
     });
 
@@ -183,6 +188,8 @@ describe('updateSession', () => {
 
     expect(requestCookiesSet).toHaveBeenCalledWith('sup', 'val');
     expect(responseCookiesSet).toHaveBeenCalledWith('sup', 'val', { path: '/' });
+    // A response carrying a refreshed session must never be cached by a CDN.
+    expect(responseHeaders.get('cache-control')).toContain('no-store');
     expect(res).toBe(mockNextResponse);
   });
 });
