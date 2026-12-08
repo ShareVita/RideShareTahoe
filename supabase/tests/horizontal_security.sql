@@ -19,8 +19,18 @@ INSERT INTO public.messages (id, conversation_id, sender_id, recipient_id, conte
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 DO $$
-DECLARE table_name text;
+DECLARE table_name text; exposed text;
 BEGIN
+  -- Supabase grants EXECUTE on new public functions by default; each
+  -- SECURITY DEFINER function must take it back from the API roles.
+  SELECT string_agg(p.proname, ', ') INTO exposed FROM pg_proc p
+  WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+    AND (has_function_privilege('anon', p.oid, 'EXECUTE')
+      OR (p.prorettype = 'trigger'::regtype
+        AND has_function_privilege('authenticated', p.oid, 'EXECUTE')));
+  IF exposed IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL SECURITY DEFINER functions callable through the API: %', exposed;
+  END IF;
   FOR table_name IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
     IF has_table_privilege('anon', format('public.%I', table_name),
          'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
@@ -45,7 +55,7 @@ BEGIN
   EXCEPTION WHEN raise_exception OR insufficient_privilege THEN
     IF SQLERRM LIKE 'FAIL%' THEN RAISE; END IF;
   END;
-  RAISE NOTICE 'PASS anonymous table access, private-email RPC and rate-limit reset denied';
+  RAISE NOTICE 'PASS anonymous table and SECURITY DEFINER function access, private-email RPC and rate-limit reset denied';
 END $$;
 
 SET LOCAL ROLE authenticated;
