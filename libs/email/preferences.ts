@@ -20,10 +20,13 @@ function secret(): string {
   return value;
 }
 
+/** Signs an email link. The purpose prefix keeps one kind of link from passing as another. */
+export function signEmailLink(message: string): string {
+  return createHmac('sha256', secret()).update(message).digest('base64url');
+}
+
 function signature(userId: string): string {
-  return createHmac('sha256', secret())
-    .update(`marketing-unsubscribe:v1:${userId}`)
-    .digest('base64url');
+  return signEmailLink(`marketing-unsubscribe:v1:${userId}`);
 }
 
 export function createUnsubscribeToken(userId: string): string {

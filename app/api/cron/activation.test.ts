@@ -1,16 +1,25 @@
 import type { NextRequest } from 'next/server';
 import { GET as scheduled } from './process-scheduled-emails/route';
 import { GET as reengage } from './process-reengage-emails/route';
+import { GET as newsletterPreview } from './newsletter-preview/route';
+import { GET as newsletterSend } from './newsletter-send/route';
 import { processScheduledEmails, processReengageEmails } from '@/libs/email';
+import { sendNewsletterPreview, sendWeeklyNewsletter } from '@/libs/newsletter/weekly';
 
 jest.mock('@/libs/email', () => ({
   processScheduledEmails: jest.fn(),
   processReengageEmails: jest.fn(),
 }));
+jest.mock('@/libs/newsletter/weekly', () => ({
+  sendNewsletterPreview: jest.fn(),
+  sendWeeklyNewsletter: jest.fn(),
+}));
 
 describe.each([
   [scheduled, processScheduledEmails, 'SCHEDULED_EMAILS_ENABLED'],
   [reengage, processReengageEmails, 'REENGAGEMENT_EMAILS_ENABLED'],
+  [newsletterPreview, sendNewsletterPreview, 'NEWSLETTER_ENABLED'],
+  [newsletterSend, sendWeeklyNewsletter, 'NEWSLETTER_ENABLED'],
 ] as const)('%s scheduler boundary', (handler, processor, flag) => {
   const original = { ...process.env };
   beforeEach(() => {
