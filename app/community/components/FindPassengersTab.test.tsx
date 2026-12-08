@@ -8,11 +8,6 @@ jest.mock('./passengers/PassengersSection', () => ({
   PassengersSection: () => <div data-testid="passengers-section">Passengers Section</div>,
 }));
 
-jest.mock('./members/CommunityMembersList', () => ({
-  __esModule: true,
-  default: () => <div data-testid="community-members-list">Community Members List</div>,
-}));
-
 describe('FindPassengersTab', () => {
   const mockSupabase = {} as unknown as CommunitySupabaseClient;
   const mockUser = { id: 'user-1' };
@@ -28,6 +23,5 @@ describe('FindPassengersTab', () => {
     );
 
     expect(screen.getByTestId('passengers-section')).toBeInTheDocument();
-    expect(screen.getByTestId('community-members-list')).toBeInTheDocument();
   });
 });

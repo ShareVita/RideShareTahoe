@@ -15,6 +15,8 @@ interface MessageModalProps {
     end_location?: string;
     departure_date?: string;
   } | null;
+  /** Starting text, such as a suggested first message. Remount with a new key to change it. */
+  initialMessage?: string;
 }
 
 /**
@@ -25,8 +27,9 @@ export default function MessageModal({
   onClose,
   recipient,
   ridePost,
+  initialMessage = '',
 }: Readonly<MessageModalProps>) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);

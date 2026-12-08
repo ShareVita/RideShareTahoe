@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import type { Session, User } from '@supabase/supabase-js';
 import React from 'react';
@@ -312,6 +312,41 @@ describe('ProfileEditPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
     expect(mutateMock).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('Enter a 5-digit US ZIP code.');
+  });
+
+  it('saves the ski style the member picks, and clears a choice tapped twice', async () => {
+    setHooksToDefault();
+    useUserProfileMock.mockReturnValue(
+      createProfileQuery({
+        data: { ...defaultProfile, ski_mountains: ['Kirkwood'], ski_pass: 'epic' },
+      })
+    );
+    render(<ProfileEditPage />);
+    const style = within(await screen.findByRole('group', { name: 'Mountains' }));
+    expect(style.getByRole('button', { name: 'Kirkwood' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Picked out of list order; saved in the list's order.
+    fireEvent.click(style.getByRole('button', { name: 'Sugar Bowl' }));
+    fireEvent.click(style.getByRole('button', { name: 'Palisades Tahoe' }));
+    fireEvent.click(style.getByRole('button', { name: 'Kirkwood' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Snowboard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weekends' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Epic' }));
+    fireEvent.click(screen.getByRole('switch', { name: /Show me in Find ski buddies/i }));
+    fireEvent.click(screen.getByLabelText(/I agree to the/i));
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+
+    expect(mutateMock.mock.calls[0][0].profileData).toEqual(
+      expect.objectContaining({
+        ski_sport: 'snowboard',
+        ski_level: null,
+        ski_mountains: ['Palisades Tahoe', 'Sugar Bowl'],
+        ski_pass: null,
+        ski_days: 'weekends',
+        ski_ride_role: null,
+        show_in_buddies: false,
+      })
+    );
   });
 
   it('shows success state once the mutation completes', async () => {

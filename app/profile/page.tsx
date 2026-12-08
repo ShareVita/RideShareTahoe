@@ -8,8 +8,10 @@ import DeletionRequestStatus from '@/components/DeletionRequestStatus';
 import UserReviews from '@/components/UserReviews';
 import { useUser } from '@/components/providers/SupabaseUserProvider';
 import { formatLocation, formatPronouns } from '@/libs/utils';
+import SkiStyleChips from '@/components/SkiStyleChips';
+import { hasSkiStyle, type SkiStyle } from '@/libs/community/skiStyle';
 
-interface ProfileEntity {
+interface ProfileEntity extends Partial<SkiStyle> {
   id: string;
   first_name: string;
   last_name: string;
@@ -276,6 +278,22 @@ export default function ProfilePage() {
                   <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{profile.bio}</p>
                 </div>
               )}
+
+              <div>
+                <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">
+                  Ski style
+                </p>
+                {hasSkiStyle(profile) ? (
+                  <SkiStyleChips style={profile} />
+                ) : (
+                  <Link
+                    href="/profile/edit#ski-style"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 underline dark:text-blue-400"
+                  >
+                    Add your mountains so ski buddies can find you
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
 

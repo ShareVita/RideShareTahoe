@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { PassengersSection } from './passengers/PassengersSection';
-import CommunityMembersList from './members/CommunityMembersList';
 import type { RidePostType, ProfileType } from '../types';
 import type { CommunitySupabaseClient } from '@/libs/community/ridesData';
 
@@ -13,12 +12,10 @@ interface PassengersTabProps {
   openMessageModal: (recipient: ProfileType, ridePost: RidePostType) => void;
   initialPage?: number;
   pageSize?: number;
-  hideCommunityMembers?: boolean;
 }
 
 /**
- * FindPassengersTab component orchestrates the display of passenger ride requests
- * and community member profiles.
+ * FindPassengersTab shows passengers' ride requests.
  */
 export default function FindPassengersTab({
   user,
@@ -26,27 +23,16 @@ export default function FindPassengersTab({
   openMessageModal,
   initialPage,
   pageSize,
-  hideCommunityMembers = false,
 }: Readonly<PassengersTabProps>) {
   return (
-    <div className="space-y-12">
-      {/* Section 1: Passenger Ride Requests */}
-      <section>
-        <PassengersSection
-          user={user}
-          supabase={supabase}
-          openMessageModal={openMessageModal}
-          initialPage={initialPage}
-          pageSize={pageSize}
-        />
-      </section>
-
-      {/* Section 2: Community Members (if not hidden) */}
-      {!hideCommunityMembers && (
-        <section>
-          <CommunityMembersList supabase={supabase} />
-        </section>
-      )}
-    </div>
+    <section>
+      <PassengersSection
+        user={user}
+        supabase={supabase}
+        openMessageModal={openMessageModal}
+        initialPage={initialPage}
+        pageSize={pageSize}
+      />
+    </section>
   );
 }

@@ -22,7 +22,6 @@ interface RidesTabProps {
   pageSize?: number;
   // eslint-disable-next-line no-unused-vars
   openMessageModal: (recipient: ProfileType, ridePost: RidePostType) => void;
-  hideCommunityMembers?: boolean;
 }
 
 /**
