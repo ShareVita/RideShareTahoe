@@ -19,10 +19,8 @@ export function socialHref(kind: SocialKind, value: string | null | undefined): 
   if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\/\S+$/i.test(text)) return `https://${text}`;
 
   const base = HANDLE_BASE[kind];
-  const handle = text
-    .replace(/^@/, '')
-    .replace(kind === 'linkedin' ? /^in\//i : /^$/, '')
-    .replace(/\/$/, '');
+  let handle = text.replace(/^@/, '').replace(/\/$/, '');
+  if (kind === 'linkedin') handle = handle.replace(/^in\//i, '');
   // A bare site such as "facebook.com" is not a handle.
   const isHandle = /^[a-z0-9._-]+$/i.test(handle) && !/\.(com|net|org|co|me|io)$/i.test(handle);
   return base && isHandle ? base + handle : null;
