@@ -5,7 +5,6 @@
 // #region Imports
 import {
   processScheduledEmails,
-  scheduleMeetingReminder,
   scheduleNurtureEmail,
   getUserScheduledEmails,
   cancelUserScheduledEmails,
@@ -288,49 +287,6 @@ describe('Scheduled Email Functions', () => {
     });
   });
 
-  describe('scheduleMeetingReminder', () => {
-    it('should schedule a reminder 1 day before the meeting', async () => {
-      const startsAt = new Date('2025-11-10T14:00:00Z');
-      const expectedReminderTime = new Date('2025-11-09T14:00:00Z');
-
-      mockSupabase.insert.mockResolvedValueOnce({ error: null });
-
-      await scheduleMeetingReminder({
-        userId: 'user-123',
-        meetingId: 'meeting-456',
-        meetingTitle: 'Test Meeting',
-        startsAt: startsAt,
-      });
-
-      expect(mockSupabase.from).toHaveBeenCalledWith('scheduled_emails');
-      expect(mockSupabase.insert).toHaveBeenCalledWith({
-        user_id: 'user-123',
-        email_type: 'meeting_reminder',
-        run_after: expectedReminderTime.toISOString(),
-        payload: {
-          meetingId: 'meeting-456',
-          meetingTitle: 'Test Meeting',
-          startsAt: startsAt.toISOString(),
-        },
-      });
-    });
-
-    it('should throw an error if scheduling fails', async () => {
-      mockSupabase.insert.mockResolvedValueOnce({
-        error: { message: 'Insert failed' },
-      });
-
-      await expect(
-        scheduleMeetingReminder({
-          userId: 'user-123',
-          meetingId: 'meeting-456',
-          meetingTitle: 'Test Meeting',
-          startsAt: new Date(),
-        })
-      ).rejects.toThrow('Failed to schedule meeting reminder: Insert failed');
-    });
-  });
-
   describe('scheduleNurtureEmail', () => {
     it('should schedule a nurture email 3 days from now', async () => {
       const expectedNurtureTime = new Date(MOCK_DATE);
@@ -412,13 +368,13 @@ describe('Scheduled Email Functions', () => {
       mockSupabase.eq.mockImplementationOnce(() => mockSupabase);
       mockSupabase.eq.mockResolvedValueOnce({ error: null });
 
-      await cancelUserScheduledEmails('user-123', 'meeting_reminder');
+      await cancelUserScheduledEmails('user-123', 'nurture_day3');
 
       expect(mockSupabase.from).toHaveBeenCalledWith('scheduled_emails');
       expect(mockSupabase.delete).toHaveBeenCalled();
       expect(mockSupabase.eq).toHaveBeenCalledTimes(2);
       expect(mockSupabase.eq).toHaveBeenNthCalledWith(1, 'user_id', 'user-123');
-      expect(mockSupabase.eq).toHaveBeenNthCalledWith(2, 'email_type', 'meeting_reminder');
+      expect(mockSupabase.eq).toHaveBeenNthCalledWith(2, 'email_type', 'nurture_day3');
     });
 
     it('should throw an error if deletion fails', async () => {

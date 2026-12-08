@@ -40,7 +40,7 @@ it('separates optional marketing from account/trip/message notifications', () =>
     'review_request',
   ])
     expect(MARKETING_EMAIL_TYPES.has(type)).toBe(true);
-  for (const type of ['welcome', 'new_message', 'meeting_scheduled', 'meeting_reminder'])
+  for (const type of ['welcome', 'new_message'])
     expect(MARKETING_EMAIL_TYPES.has(type)).toBe(false);
 });
 

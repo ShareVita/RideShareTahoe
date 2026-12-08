@@ -13,16 +13,14 @@ config({ path: '.env.local' });
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const templates = [
-  { file: 'welcome-email.html', subject: '1/10 - Welcome Email' },
-  { file: 'follow-up-3days.html', subject: '2/10 - Follow-up (3 Days)' },
-  { file: 'follow-up-1week.html', subject: '3/10 - Follow-up (1 Week)' },
-  { file: 'meeting-scheduled-confirmation.html', subject: '4/10 - Meeting Scheduled Confirmation' },
-  { file: 'meeting-reminder-1day.html', subject: '5/10 - Meeting Reminder (1 Day)' },
-  { file: 'new-message-notification.html', subject: '6/10 - New Message Notification' },
-  { file: 're-engagement.html', subject: '7/10 - Re-engagement Email' },
-  { file: 'review-request.html', subject: '8/10 - Review Request' },
-  { file: 'bulk-announcement.html', subject: '9/10 - Bulk Announcement' },
-  { file: 'welcome-bulk.html', subject: '10/10 - Welcome Bulk' },
+  { file: 'welcome-email.html', subject: '1/8 - Welcome Email' },
+  { file: 'follow-up-3days.html', subject: '2/8 - Follow-up (3 Days)' },
+  { file: 'follow-up-1week.html', subject: '3/8 - Follow-up (1 Week)' },
+  { file: 'new-message-notification.html', subject: '4/8 - New Message Notification' },
+  { file: 're-engagement.html', subject: '5/8 - Re-engagement Email' },
+  { file: 'review-request.html', subject: '6/8 - Review Request' },
+  { file: 'bulk-announcement.html', subject: '7/8 - Bulk Announcement' },
+  { file: 'welcome-bulk.html', subject: '8/8 - Welcome Bulk' },
 ];
 
 async function sendAllTemplates() {
