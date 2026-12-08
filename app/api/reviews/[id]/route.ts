@@ -1,5 +1,6 @@
 import { getAuthenticatedUser, createUnauthorizedResponse } from '@/lib/supabase/auth';
 import { NextRequest, NextResponse } from 'next/server';
+import type { TablesUpdate } from '@/types/database.types';
 
 /**
  * Retrieves a detailed review by ID.
@@ -102,7 +103,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     // Prepare update data
-    const updateData: Record<string, string | number> = {};
+    const updateData: TablesUpdate<'reviews'> = {};
     if (rating !== undefined) updateData.rating = rating;
     if (comment !== undefined) updateData.comment = comment.trim();
 
