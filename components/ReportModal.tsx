@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { toast } from 'react-hot-toast';
+import { REPORT_DETAILS_MAX_LENGTH, REPORT_REASONS } from '@/libs/reports';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -32,31 +32,29 @@ export default function ReportModal({
     }
 
     setIsSubmitting(true);
-    const supabase = createClient();
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
+      // The route saves the report and emails it to the team.
+      const response = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reported_id: reportedUserId, reason, details }),
+      });
+
+      if (response.status === 401) {
         toast.error('You must be logged in to report a user');
         return;
       }
-
-      const { error } = await supabase.from('reports').insert({
-        reporter_id: user.id,
-        reported_id: reportedUserId,
-        reason,
-        details,
-      });
-
-      if (error) throw error;
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({ error: null }));
+        throw new Error(error || 'Failed to submit report');
+      }
 
       toast.success('Report submitted successfully. We will review it shortly.');
       onClose();
     } catch (error) {
       console.error('Error submitting report:', error);
-      toast.error('Failed to submit report');
+      toast.error(error instanceof Error ? error.message : 'Failed to submit report');
     } finally {
       setIsSubmitting(false);
     }
@@ -89,11 +87,11 @@ export default function ReportModal({
               required
             >
               <option value="">Select a reason...</option>
-              <option value="harassment">Harassment or Bullying</option>
-              <option value="safety">Safety Concern / Dangerous Behavior</option>
-              <option value="spam">Spam or Scam</option>
-              <option value="inappropriate">Inappropriate Content</option>
-              <option value="other">Other</option>
+              {Object.entries(REPORT_REASONS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -108,6 +106,7 @@ export default function ReportModal({
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder="Please provide more details..."
+              maxLength={REPORT_DETAILS_MAX_LENGTH}
               rows={4}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500"
             />
