@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { formatLocation, formatPronouns } from '@/libs/utils';
 import SkiStyleChips from '@/components/SkiStyleChips';
 import { hasSkiStyle } from '@/libs/community/skiStyle';
+import { socialHref } from '@/libs/socialLinks';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import UserReviews from '@/components/UserReviews';
 import ReviewModal from '@/components/ReviewModal';
@@ -132,6 +133,34 @@ export default function PublicProfilePage() {
 
     return formatPronouns(profile.pronouns);
   }, [profile]);
+
+  // Many members typed a handle rather than a link; socialHref turns it into one.
+  const socialLinks = [
+    {
+      label: '📘 Facebook',
+      href: socialHref('facebook', socials?.facebook_url),
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/60',
+    },
+    {
+      label: '📷 Instagram',
+      href: socialHref('instagram', socials?.instagram_url),
+      className:
+        'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300 hover:bg-pink-200 dark:hover:bg-pink-900/60',
+    },
+    {
+      label: '💼 LinkedIn',
+      href: socialHref('linkedin', socials?.linkedin_url),
+      className:
+        'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-900/60',
+    },
+    {
+      label: '🏠 Airbnb',
+      href: socialHref('airbnb', socials?.airbnb_url),
+      className:
+        'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/60',
+    },
+  ].filter((link): link is typeof link & { href: string } => link.href !== null);
 
   if (authLoading || loading) {
     return (
@@ -346,59 +375,24 @@ export default function PublicProfilePage() {
           <VehicleDisplay userId={profile.id} />
 
           {/* Social Links */}
-          {socials &&
-            (socials.facebook_url ||
-              socials.instagram_url ||
-              socials.linkedin_url ||
-              socials.airbnb_url) && (
-              <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                  Social Links
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {socials.facebook_url && (
-                    <a
-                      href={socials.facebook_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center p-3 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 transition-colors"
-                    >
-                      📘 Facebook
-                    </a>
-                  )}
-                  {socials.instagram_url && (
-                    <a
-                      href={socials.instagram_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center p-3 bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300 rounded-lg hover:bg-pink-200 dark:hover:bg-pink-900/60 transition-colors"
-                    >
-                      📷 Instagram
-                    </a>
-                  )}
-                  {socials.linkedin_url && (
-                    <a
-                      href={socials.linkedin_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center p-3 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/60 transition-colors"
-                    >
-                      💼 LinkedIn
-                    </a>
-                  )}
-                  {socials.airbnb_url && (
-                    <a
-                      href={socials.airbnb_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center p-3 bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors"
-                    >
-                      🏠 Airbnb
-                    </a>
-                  )}
-                </div>
+          {socialLinks.length > 0 && (
+            <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Social Links</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex items-center justify-center p-3 rounded-lg transition-colors ${link.className}`}
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </div>
-            )}
+            </div>
+          )}
         </div>
 
         {/* Reviews Section */}

@@ -10,6 +10,7 @@ import { useUser } from '@/components/providers/SupabaseUserProvider';
 import { formatLocation, formatPronouns } from '@/libs/utils';
 import SkiStyleChips from '@/components/SkiStyleChips';
 import { hasSkiStyle, type SkiStyle } from '@/libs/community/skiStyle';
+import { socialHref } from '@/libs/socialLinks';
 
 interface ProfileEntity extends Partial<SkiStyle> {
   id: string;
@@ -144,10 +145,10 @@ export default function ProfilePage() {
     }
 
     const entries = [
-      { label: '📘 Facebook', url: profile.facebook_url },
-      { label: '📷 Instagram', url: profile.instagram_url },
-      { label: '💼 LinkedIn', url: profile.linkedin_url },
-      { label: '🏠 Airbnb', url: profile.airbnb_url },
+      { label: '📘 Facebook', url: socialHref('facebook', profile.facebook_url) },
+      { label: '📷 Instagram', url: socialHref('instagram', profile.instagram_url) },
+      { label: '💼 LinkedIn', url: socialHref('linkedin', profile.linkedin_url) },
+      { label: '🏠 Airbnb', url: socialHref('airbnb', profile.airbnb_url) },
     ];
 
     return entries.filter((item) => item.url);

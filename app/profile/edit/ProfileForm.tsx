@@ -8,6 +8,7 @@ import { trackSignupConversion } from '@/libs/googleAds';
 import PhotoUpload from '@/components/ui/PhotoUpload';
 import toast from 'react-hot-toast';
 import { safeNextPath } from '@/lib/authRedirect';
+import { socialHref } from '@/libs/socialLinks';
 import {
   SKI_DAYS,
   SKI_LEVELS,
@@ -25,11 +26,11 @@ const PRONOUN_OPTIONS = [
 ];
 
 const SOCIAL_FIELDS = [
-  { key: 'facebook_url', label: 'Facebook' },
-  { key: 'instagram_url', label: 'Instagram' },
-  { key: 'linkedin_url', label: 'LinkedIn' },
-  { key: 'airbnb_url', label: 'Airbnb' },
-];
+  { key: 'facebook_url', kind: 'facebook', label: 'Facebook', placeholder: '@handle or link' },
+  { key: 'instagram_url', kind: 'instagram', label: 'Instagram', placeholder: '@handle or link' },
+  { key: 'linkedin_url', kind: 'linkedin', label: 'LinkedIn', placeholder: '@handle or link' },
+  { key: 'airbnb_url', kind: 'airbnb', label: 'Airbnb', placeholder: 'Link to your profile' },
+] as const;
 
 interface ProfileFormState {
   first_name: string;
@@ -203,11 +204,23 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     }));
   };
 
+  const savePhoto = useUpdateProfile();
   const handlePhotoUpload = (url: string) => {
     setFormState((prev) => ({
       ...prev,
       profile_photo_url: url,
     }));
+    // A new or removed photo takes effect right away, as members expect, rather
+    // than waiting for Save. New members have no profile yet; theirs saves with the form.
+    if (!isFirstTimeUser) {
+      savePhoto.mutate(
+        { profileData: { profile_photo_url: url || null } },
+        {
+          onSuccess: () => toast.success(url ? 'Photo saved' : 'Photo removed'),
+          onError: (error) => toast.error(`Couldn't save your photo. ${error.message}`),
+        }
+      );
+    }
   };
 
   const [validationStatus, setValidationStatus] = useState<
@@ -218,6 +231,10 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
   // Shown after the first Save and cleared as each field is fixed.
   const firstNameMissing = hasSubmitted && !formState.first_name.trim();
   const lastNameMissing = hasSubmitted && !formState.last_name.trim();
+  // A name or an email in a social field can't be linked, so ask for a handle or link.
+  const invalidSocials = SOCIAL_FIELDS.filter(
+    ({ key, kind }) => formState[key].trim() && !socialHref(kind, formState[key])
+  ).map(({ key }) => key);
   const termsMissing = hasSubmitted && !hasExistingConsent && !agreedToTerms;
 
   const handleValidateLocation = async () => {
@@ -272,10 +289,10 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       display_lng: formState.display_lng,
       bio: formState.bio.trim() || null,
 
-      facebook_url: formState.facebook_url.trim() || null,
-      instagram_url: formState.instagram_url.trim() || null,
-      linkedin_url: formState.linkedin_url.trim() || null,
-      airbnb_url: formState.airbnb_url.trim() || null,
+      facebook_url: socialHref('facebook', formState.facebook_url),
+      instagram_url: socialHref('instagram', formState.instagram_url),
+      linkedin_url: socialHref('linkedin', formState.linkedin_url),
+      airbnb_url: socialHref('airbnb', formState.airbnb_url),
 
       ski_sport: formState.ski_sport || null,
       ski_level: formState.ski_level || null,
@@ -305,11 +322,15 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         ['first_name', !formState.first_name.trim()],
         ['last_name', !formState.last_name.trim()],
         ['zip_code', zipInvalid],
+        ...SOCIAL_FIELDS.map(({ key }) => [key, invalidSocials.includes(key)] as const),
         ['terms-agreement', !hasExistingConsent && !agreedToTerms],
       ] as const
     ).find(([, invalid]) => invalid);
     if (firstInvalid) {
-      document.getElementById(firstInvalid[0])?.focus();
+      // Centered, so the field and its message sit clear of the header and the Save bar.
+      const field = document.getElementById(firstInvalid[0]);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
       return;
     }
     let location = {
@@ -339,6 +360,10 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         onSuccess: () => {
           // The page changes right away, so the inline success text is never seen.
           toast.success('Profile saved');
+          // Save sits at the bottom of a long form; without this the next page
+          // keeps that scroll position and opens on its footer. Instant, because
+          // the site's smooth scrolling would still be moving when it opens.
+          window.scrollTo({ top: 0, behavior: 'instant' });
           const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
           if (isFirstTimeUser) {
             // A completed first profile is the sign-up conversion for Google Ads
@@ -346,8 +371,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             // Resume the intended task; discovery is for users without a destination.
             router.push(next || '/onboarding/welcome');
           } else {
-            // Redirect existing users to community page
-            router.push(next || '/community');
+            // Back to the profile, where the member can see what changed.
+            router.push(next || '/profile');
           }
         },
       }
@@ -434,11 +459,10 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             name="pronouns"
             value={formState.pronouns}
             onChange={handleInputChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white px-3 py-2 focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none"
+            className="w-full min-h-11 rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white px-3 py-2 focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none"
           >
-            <option value="" disabled>
-              Select pronouns (optional)
-            </option>
+            {/* Selectable, so pronouns can be removed once set. */}
+            <option value="">None</option>
             {PRONOUN_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -599,19 +623,43 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           Social links <span className="text-sm font-normal text-gray-500"> (optional)</span>
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          {SOCIAL_FIELDS.map((field) => (
-            <label key={field.key} className="space-y-1">
-              <span className="text-sm font-semibold text-gray-600 dark:text-slate-400">
-                {field.label}
-              </span>
-              <input
-                name={field.key}
-                value={(formState[field.key as keyof ProfileFormState] as string) || ''}
-                onChange={handleInputChange}
-                className="w-full rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white px-4 py-2 focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none"
-              />
-            </label>
-          ))}
+          {SOCIAL_FIELDS.map((field) => {
+            const invalid = hasSubmitted && invalidSocials.includes(field.key);
+            return (
+              <label key={field.key} className="space-y-1">
+                <span className="text-sm font-semibold text-gray-600 dark:text-slate-400">
+                  {field.label}
+                </span>
+                <input
+                  id={field.key}
+                  name={field.key}
+                  value={formState[field.key]}
+                  onChange={handleInputChange}
+                  placeholder={field.placeholder}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? `${field.key}-error` : undefined}
+                  className={`w-full min-h-11 rounded-xl border px-4 py-2 focus:outline-none dark:bg-slate-800 dark:text-white ${
+                    invalid
+                      ? 'border-red-500 dark:border-red-500'
+                      : 'border-gray-200 focus:border-blue-500 dark:border-slate-600 dark:focus:border-blue-400'
+                  }`}
+                />
+                {invalid && (
+                  <span
+                    id={`${field.key}-error`}
+                    className="block text-sm text-red-600 dark:text-red-400"
+                  >
+                    {field.kind === 'airbnb'
+                      ? 'Paste the link to your Airbnb profile, or clear this.'
+                      : `Enter your ${field.label} @handle or a link, or clear this.`}
+                  </span>
+                )}
+              </label>
+            );
+          })}
         </div>
       </section>
 
@@ -668,7 +716,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
         )}
       </div>
 
-      <div className="flex flex-col gap-3">
+      {/* Stays on screen: the form runs about three phone screens long. */}
+      <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col gap-3 rounded-b-3xl border-t border-gray-200 bg-white/95 px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
         <button
           type="submit"
           disabled={updateProfile.isPending || validationStatus === 'validating'}

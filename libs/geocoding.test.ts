@@ -30,8 +30,14 @@ describe('geocodeLocation', () => {
     spy.mockRestore();
   });
 
-  it('resolves a ZIP to its city and rejects a nearby but mismatched postal result', async () => {
-    const address = { town: 'Truckee', state: 'California', postcode: '96161', country_code: 'us' };
+  it('resolves a ZIP to its city and state code, and rejects a nearby but mismatched postal result', async () => {
+    const address = {
+      town: 'Truckee',
+      state: 'California',
+      'ISO3166-2-lvl4': 'US-CA',
+      postcode: '96161',
+      country_code: 'us',
+    };
     (fetch as jest.Mock).mockResolvedValue({
       ok: true,
       json: async () => [{ lat: '39.32', lon: '-120.18', address }],
@@ -40,7 +46,7 @@ describe('geocodeLocation', () => {
       lat: 39.32,
       lng: -120.18,
       city: 'Truckee',
-      state: 'California',
+      state: 'CA',
     });
     expect(await geocodeZipCode('96160')).toBeNull();
     expect(await geocodeZipCode('abcde')).toBeNull();

@@ -20,6 +20,7 @@ interface NominatimResult {
     state?: string;
     postcode?: string;
     country_code?: string;
+    'ISO3166-2-lvl4'?: string;
   };
 }
 
@@ -104,5 +105,7 @@ export async function geocodeZipCode(zip: string) {
     address.postcode?.split('-')[0] !== zip
   )
     return null;
-  return { lat: result.lat, lng: result.lng, city, state: address.state };
+  // "CA" rather than "California", to match how most profiles show their state.
+  const stateCode = address['ISO3166-2-lvl4']?.match(/^US-([A-Z]{2})$/)?.[1];
+  return { lat: result.lat, lng: result.lng, city, state: stateCode ?? address.state };
 }
