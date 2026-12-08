@@ -16,8 +16,9 @@ import CommunityMembersList from '@/app/community/components/members/CommunityMe
 import MyTripsView from '@/components/trips/MyTripsView';
 import { BlockedUsersProvider } from '@/contexts/BlockedUsersContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
+import { starterMessage } from '@/libs/community/skiStyle';
 
-const TAB_IDS = ['driver-rides', 'passenger-rides', 'my-posts', 'my-trips'];
+const TAB_IDS = ['driver-rides', 'passenger-rides', 'buddies', 'my-posts', 'my-trips'];
 
 /**
  * The main community page.
@@ -84,7 +85,8 @@ export default function CommunityPage() {
 
           {/* Tabs */}
           <div className="mb-6 sm:mb-8">
-            <div className="grid grid-cols-2 sm:grid-cols-4 bg-white/60 dark:bg-slate-900/60 rounded-xl p-2 sm:p-1 shadow-md border border-white/20 dark:border-slate-700/30 gap-2 sm:gap-0 backdrop-blur-md">
+            {/* Below tablet width: the two ride tabs on the first row, the other three below. */}
+            <div className="grid grid-cols-6 md:grid-cols-5 bg-white/60 dark:bg-slate-900/60 rounded-xl p-2 md:p-1 shadow-md border border-white/20 dark:border-slate-700/30 gap-2 md:gap-0 backdrop-blur-md">
               {[
                 { id: 'driver-rides', label: 'Drivers', icon: '🚗' },
                 {
@@ -92,6 +94,7 @@ export default function CommunityPage() {
                   label: 'Passengers',
                   icon: '👋',
                 },
+                { id: 'buddies', label: 'Ski buddies', shortLabel: 'Buddies', icon: '🎿' },
                 {
                   id: 'my-posts',
                   label: 'My Posts',
@@ -102,19 +105,27 @@ export default function CommunityPage() {
                   label: 'My Trips',
                   icon: '✈️',
                 },
-              ].map((tab) => (
+              ].map((tab, index) => (
                 <button
                   key={tab.id}
                   onClick={() => selectTab(tab.id)}
                   aria-pressed={activeTab === tab.id}
-                  className={`w-full py-3 px-3 sm:px-4 rounded-lg font-medium transition-all duration-200 text-sm sm:text-base ${
+                  className={`${index < 2 ? 'col-span-3' : 'col-span-2'} md:col-span-1 w-full py-3 px-2 sm:px-4 rounded-lg font-medium transition-all duration-200 text-sm sm:text-base ${
                     activeTab === tab.id
                       ? 'bg-linear-to-r from-blue-500 to-cyan-400 text-white shadow-md'
                       : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50'
                   }`}
                 >
                   <span className="mr-2">{tab.icon}</span>
-                  {tab.label}
+                  {tab.shortLabel ? (
+                    // The full label wraps in the narrower tabs below laptop width.
+                    <>
+                      <span className="lg:hidden">{tab.shortLabel}</span>
+                      <span className="hidden lg:inline">{tab.label}</span>
+                    </>
+                  ) : (
+                    tab.label
+                  )}
                 </button>
               ))}
             </div>
@@ -137,12 +148,7 @@ export default function CommunityPage() {
 
           {/* Rides Section - Shows all ride posts */}
           {activeTab === 'driver-rides' && (
-            <RidesTab
-              user={user}
-              supabase={supabase}
-              openMessageModal={openMessageModal}
-              hideCommunityMembers
-            />
+            <RidesTab user={user} supabase={supabase} openMessageModal={openMessageModal} />
           )}
 
           {activeTab === 'passenger-rides' && (
@@ -150,7 +156,13 @@ export default function CommunityPage() {
               user={user}
               supabase={supabase}
               openMessageModal={openMessageModal}
-              hideCommunityMembers
+            />
+          )}
+
+          {activeTab === 'buddies' && (
+            <CommunityMembersList
+              supabase={supabase}
+              onSayHi={(buddy) => openMessageModal(buddy, null, starterMessage(buddy))}
             />
           )}
 
@@ -168,14 +180,9 @@ export default function CommunityPage() {
             <MyTripsView user={user} supabase={supabase} onMessage={openMessageModal} />
           )}
 
-          {/* Community Members Section - shown on ride tabs only, rendered once to avoid duplicate API calls */}
-          {(activeTab === 'driver-rides' || activeTab === 'passenger-rides') && (
-            <section className="mt-12">
-              <CommunityMembersList supabase={supabase} />
-            </section>
-          )}
-
           <MessageModal
+            // A new recipient or starter line starts a fresh draft.
+            key={`${messageModal.recipient?.id}:${messageModal.initialMessage ?? ''}`}
             isOpen={messageModal.isOpen}
             onClose={closeMessageModal}
             recipient={
@@ -187,6 +194,7 @@ export default function CommunityPage() {
                 : null
             }
             ridePost={messageModal.ridePost ?? null}
+            initialMessage={messageModal.initialMessage}
           />
         </div>
       </div>

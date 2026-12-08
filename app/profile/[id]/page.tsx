@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatLocation, formatPronouns } from '@/libs/utils';
+import SkiStyleChips from '@/components/SkiStyleChips';
+import { hasSkiStyle } from '@/libs/community/skiStyle';
 import { useProtectedRoute } from '@/hooks/useProtectedRoute';
 import UserReviews from '@/components/UserReviews';
 import ReviewModal from '@/components/ReviewModal';
@@ -330,6 +332,13 @@ export default function PublicProfilePage() {
             <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
               <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">About</h3>
               <p className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{profile.bio}</p>
+            </div>
+          )}
+
+          {hasSkiStyle(profile) && (
+            <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">Ski style</h3>
+              <SkiStyleChips style={profile} />
             </div>
           )}
 

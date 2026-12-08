@@ -66,8 +66,10 @@ export interface ProfileType {
  */
 export interface MessageModalState {
   isOpen: boolean;
-  recipient: ProfileType | null;
+  recipient: Pick<ProfileType, 'id' | 'first_name'> | null;
   ridePost?: RidePostType | null;
+  /** Text the message box starts with, which the member can edit. */
+  initialMessage?: string;
 }
 
 /**

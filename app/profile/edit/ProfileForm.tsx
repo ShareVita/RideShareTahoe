@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FormEvent, useState, useMemo, useRef } from 'react';
+import React, { FormEvent, useEffect, useId, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUpdateProfile, useUserConsents, type UpdatableProfileData } from '@/hooks/useProfile';
 import { geocodeZipCode } from '@/libs/geocoding';
@@ -8,6 +8,14 @@ import { trackSignupConversion } from '@/libs/googleAds';
 import PhotoUpload from '@/components/ui/PhotoUpload';
 import toast from 'react-hot-toast';
 import { safeNextPath } from '@/lib/authRedirect';
+import {
+  SKI_DAYS,
+  SKI_LEVELS,
+  SKI_MOUNTAINS,
+  SKI_PASSES,
+  SKI_RIDE_ROLES,
+  SKI_SPORTS,
+} from '@/libs/community/skiStyle';
 
 const PRONOUN_OPTIONS = [
   { value: 'he/him', label: 'He/Him' },
@@ -41,6 +49,56 @@ interface ProfileFormState {
   instagram_url: string;
   linkedin_url: string;
   airbnb_url: string;
+
+  ski_sport: string;
+  ski_level: string;
+  ski_mountains: string[];
+  ski_pass: string;
+  ski_days: string;
+  ski_ride_role: string;
+  show_in_buddies: boolean;
+}
+
+type SkiChoiceKey = 'ski_sport' | 'ski_level' | 'ski_pass' | 'ski_days' | 'ski_ride_role';
+
+interface ChoiceGroupProps {
+  label: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  selected: readonly string[];
+  // eslint-disable-next-line no-unused-vars
+  onToggle: (value: string) => void;
+}
+
+/** A row of chips; each is a toggle button, so every choice can also be cleared. */
+function ChoiceGroup({ label, options, selected, onToggle }: Readonly<ChoiceGroupProps>) {
+  const labelId = useId();
+  return (
+    <div role="group" aria-labelledby={labelId} className="space-y-2">
+      <p id={labelId} className="text-sm font-semibold text-gray-600 dark:text-slate-400">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const on = selected.includes(option.value);
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(option.value)}
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors ${
+                on
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-gray-300 bg-white text-gray-800 hover:border-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 interface ProfileFormProps {
@@ -94,8 +152,40 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     instagram_url: safeString(initialData.instagram_url),
     linkedin_url: safeString(initialData.linkedin_url),
     airbnb_url: safeString(initialData.airbnb_url),
+
+    ski_sport: safeString(initialData.ski_sport),
+    ski_level: safeString(initialData.ski_level),
+    ski_mountains: Array.isArray(initialData.ski_mountains)
+      ? SKI_MOUNTAINS.filter((mountain) =>
+          (initialData.ski_mountains as unknown[]).includes(mountain)
+        )
+      : [],
+    ski_pass: safeString(initialData.ski_pass),
+    ski_days: safeString(initialData.ski_days),
+    ski_ride_role: safeString(initialData.ski_ride_role),
+    show_in_buddies: initialData.show_in_buddies !== false,
   });
   const currentZip = useRef(formState.zip_code);
+
+  // Links such as "Add your ski style" open the form at that section.
+  useEffect(() => {
+    if (window.location.hash === '#ski-style') {
+      document.getElementById('ski-style')?.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+
+  // Tapping the selected choice again clears it; every ski style field is optional.
+  const toggleSkiChoice = (key: SkiChoiceKey, value: string) =>
+    setFormState((prev) => ({ ...prev, [key]: prev[key] === value ? '' : value }));
+  const toggleMountain = (mountain: string) =>
+    setFormState((prev) => ({
+      ...prev,
+      ski_mountains: SKI_MOUNTAINS.filter((option) =>
+        option === mountain
+          ? !prev.ski_mountains.includes(option)
+          : prev.ski_mountains.includes(option)
+      ),
+    }));
 
   const handleInputChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -186,6 +276,14 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
       instagram_url: formState.instagram_url.trim() || null,
       linkedin_url: formState.linkedin_url.trim() || null,
       airbnb_url: formState.airbnb_url.trim() || null,
+
+      ski_sport: formState.ski_sport || null,
+      ski_level: formState.ski_level || null,
+      ski_mountains: formState.ski_mountains.length > 0 ? formState.ski_mountains : null,
+      ski_pass: formState.ski_pass || null,
+      ski_days: formState.ski_days || null,
+      ski_ride_role: formState.ski_ride_role || null,
+      show_in_buddies: formState.show_in_buddies,
     };
 
     return sanitized;
@@ -422,6 +520,79 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
           className="w-full rounded-2xl border border-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white p-4 text-sm focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none"
         />
       </label>
+
+      <section id="ski-style" className="space-y-4 scroll-mt-24">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-50">
+            Ski style <span className="text-sm font-normal text-gray-500"> (optional)</span>
+          </h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+            Shown on your profile and in Find ski buddies, so people who ride your mountains can
+            find you.
+          </p>
+        </div>
+        <ChoiceGroup
+          label="Ski or snowboard"
+          options={SKI_SPORTS}
+          selected={[formState.ski_sport]}
+          onToggle={(value) => toggleSkiChoice('ski_sport', value)}
+        />
+        <ChoiceGroup
+          label="Level"
+          options={SKI_LEVELS}
+          selected={[formState.ski_level]}
+          onToggle={(value) => toggleSkiChoice('ski_level', value)}
+        />
+        <ChoiceGroup
+          label="Mountains"
+          options={SKI_MOUNTAINS.map((mountain) => ({ value: mountain, label: mountain }))}
+          selected={formState.ski_mountains}
+          onToggle={toggleMountain}
+        />
+        <ChoiceGroup
+          label="Pass"
+          options={SKI_PASSES}
+          selected={[formState.ski_pass]}
+          onToggle={(value) => toggleSkiChoice('ski_pass', value)}
+        />
+        <ChoiceGroup
+          label="Usually go"
+          options={SKI_DAYS}
+          selected={[formState.ski_days]}
+          onToggle={(value) => toggleSkiChoice('ski_days', value)}
+        />
+        <ChoiceGroup
+          label="Drive or ride"
+          options={SKI_RIDE_ROLES}
+          selected={[formState.ski_ride_role]}
+          onToggle={(value) => toggleSkiChoice('ski_ride_role', value)}
+        />
+        <label
+          htmlFor="show_in_buddies"
+          className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-t border-gray-200 pt-3 text-sm text-gray-800 dark:border-slate-700 dark:text-slate-200"
+        >
+          Show me in Find ski buddies
+          <button
+            id="show_in_buddies"
+            type="button"
+            role="switch"
+            aria-checked={formState.show_in_buddies}
+            onClick={() =>
+              setFormState((prev) => ({ ...prev, show_in_buddies: !prev.show_in_buddies }))
+            }
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${
+              formState.show_in_buddies ? 'bg-green-600' : 'bg-gray-300 dark:bg-slate-600'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${
+                formState.show_in_buddies ? 'translate-x-7' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </label>
+      </section>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-50">

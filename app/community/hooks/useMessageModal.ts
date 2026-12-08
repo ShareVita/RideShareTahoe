@@ -8,9 +8,16 @@ export const useMessageModal = () => {
     ridePost: null,
   });
 
-  const openMessageModal = useCallback((recipient: ProfileType, ridePost: RidePostType | null) => {
-    setMessageModal({ isOpen: true, recipient, ridePost });
-  }, []);
+  const openMessageModal = useCallback(
+    (
+      recipient: Pick<ProfileType, 'id' | 'first_name'>,
+      ridePost: RidePostType | null,
+      initialMessage?: string
+    ) => {
+      setMessageModal({ isOpen: true, recipient, ridePost, initialMessage });
+    },
+    []
+  );
 
   const closeMessageModal = useCallback(() => {
     setMessageModal({ isOpen: false, recipient: null, ridePost: null });
