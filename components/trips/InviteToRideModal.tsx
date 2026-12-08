@@ -165,7 +165,8 @@ export default function InviteToRideModal({
                             {ride.departure_time.slice(0, 5)}
                           </p>
                           <p className="text-xs text-gray-400 mt-1">
-                            {ride.available_seats} seats left
+                            {ride.available_seats} {ride.available_seats === 1 ? 'seat' : 'seats'}{' '}
+                            left
                           </p>
                         </button>
                       ))}

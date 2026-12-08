@@ -30,7 +30,7 @@ export default function CommunityPage() {
   const { user, isLoading: authLoading } = useProtectedRoute();
   const { dataLoading, myRides, setMyRides } = useCommunityRides(supabase, user);
   const { messageModal, openMessageModal, closeMessageModal } = useMessageModal();
-  const { deletePost, deletingPost } = useRideActions(supabase, user, setMyRides);
+  const { deletePost, deletingPost } = useRideActions(user, setMyRides);
   const { unreadCount, hasUnreadMessages } = useUnreadMessages();
 
   const searchParams = useSearchParams();

@@ -180,7 +180,7 @@ export default function PostDetailModal({
                           {post.price_per_seat ? `$${post.price_per_seat}` : 'Free'}
                         </span>
                         <span className="text-sm text-gray-500 dark:text-gray-400">
-                          {seatsAvailable} seats left
+                          {seatsAvailable} {seatsAvailable === 1 ? 'seat' : 'seats'} left
                         </span>
                       </>
                     )}

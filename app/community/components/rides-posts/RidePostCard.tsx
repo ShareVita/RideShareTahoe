@@ -114,7 +114,7 @@ export function RidePostCard({
                 </span>
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {post.price_per_seat ? 'cost share · ' : ''}
-                  {post.available_seats ?? post.total_seats ?? 0} seats left
+                  {seatsAvailable} {seatsAvailable === 1 ? 'seat' : 'seats'} left
                 </span>
               </>
             )}
