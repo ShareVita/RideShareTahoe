@@ -613,4 +613,24 @@ describeIntegration('Rides Display Integration Test', () => {
     expect(user2Ride?.owner?.first_name).toBe('User');
     expect(user2Ride?.owner?.last_name).toBe('Two');
   });
+
+  it('hides posts between blocked members in both directions', async () => {
+    const user1Profile = { id: user1Id, first_name: 'User', last_name: 'One' };
+    const user2Profile = { id: user2Id, first_name: 'User', last_name: 'Two' };
+
+    const { error: blockError } = await user1Client
+      .from('user_blocks')
+      .insert({ blocker_id: user1Id, blocked_id: user2Id } as never);
+    if (blockError) throw blockError;
+
+    try {
+      const blockerFeed = await collectAllRides(user1Client, user1Profile, 100);
+      expect(blockerFeed.some((ride) => ride.poster_id === user2Id)).toBe(false);
+
+      const blockedFeed = await collectAllRides(user2Client, user2Profile, 100);
+      expect(blockedFeed.some((ride) => ride.poster_id === user1Id)).toBe(false);
+    } finally {
+      await user1Client.from('user_blocks').delete().eq('blocker_id', user1Id);
+    }
+  });
 });

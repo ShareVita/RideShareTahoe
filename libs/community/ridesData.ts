@@ -340,6 +340,15 @@ export const fetchAllRides = async (
   // Exclude current user's rides if user is logged in
   if (currentUser) {
     baseQuery = baseQuery.neq('poster_id', currentUser.id);
+
+    // Blocks hide posts both ways. Filter here, not in the card, so the count and paging stay right.
+    const { data: blocks } = await supabase.from('user_blocks').select('blocker_id, blocked_id');
+    const blockedIds = (blocks ?? []).map((block) =>
+      block.blocker_id === currentUser.id ? block.blocked_id : block.blocker_id
+    );
+    if (blockedIds.length > 0) {
+      baseQuery = baseQuery.not('poster_id', 'in', `(${blockedIds.join(',')})`);
+    }
   }
 
   const {

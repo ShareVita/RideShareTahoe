@@ -86,18 +86,11 @@ export default function ReviewBanner({
             <div>
               <h3 className="text-sm font-medium text-blue-800">
                 {reviewCount === 1
-                  ? 'You have a pending review'
-                  : `You have ${reviewCount} pending reviews`}
+                  ? `How was your ride with ${firstReview.other_participant_name}?`
+                  : `You have ${reviewCount} rides to review`}
               </h3>
               <div className="mt-1 text-sm text-blue-700">
-                {reviewCount === 1 ? (
-                  <p>
-                    Please leave a review for your meeting with{' '}
-                    <span className="font-medium">{firstReview.other_participant_name}</span>
-                  </p>
-                ) : (
-                  <p>Please leave reviews for your recent meetings</p>
-                )}
+                <p>A quick review helps other members choose who to ride with.</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">

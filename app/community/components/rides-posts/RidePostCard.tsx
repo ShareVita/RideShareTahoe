@@ -41,7 +41,8 @@ export function RidePostCard({
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const isOwner = currentUserId === post.poster_id;
   const { data: profile } = useUserProfile();
-  const { isBlocked } = useIsBlocked(post.owner?.id);
+  // poster_id, not owner: a blocked member's profile is hidden, so owner is null for exactly these posts.
+  const { isBlocked } = useIsBlocked(post.poster_id);
   const { showProfileCompletionPrompt, profileCompletionModal } = useProfileCompletionPrompt({
     toastMessage: 'Please finish your profile before contacting other riders.',
     closeRedirect: null,

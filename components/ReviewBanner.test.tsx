@@ -29,7 +29,7 @@ describe('ReviewBanner', () => {
     render(<ReviewBanner onReviewClick={mockOnReviewClick} />);
 
     await waitFor(() => {
-      expect(screen.queryByText(/pending review/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     });
   });
 
@@ -43,7 +43,7 @@ describe('ReviewBanner', () => {
     render(<ReviewBanner onReviewClick={mockOnReviewClick} />);
 
     await waitFor(() => {
-      expect(screen.queryByText(/pending review/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     });
   });
 
@@ -62,8 +62,7 @@ describe('ReviewBanner', () => {
     render(<ReviewBanner onReviewClick={mockOnReviewClick} />);
 
     await waitFor(() => {
-      expect(screen.getByText('You have a pending review')).toBeInTheDocument();
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
+      expect(screen.getByText('How was your ride with John Doe?')).toBeInTheDocument();
       expect(screen.getByText('Leave Review')).toBeInTheDocument();
     });
   });
@@ -90,7 +89,7 @@ describe('ReviewBanner', () => {
     render(<ReviewBanner onReviewClick={mockOnReviewClick} />);
 
     await waitFor(() => {
-      expect(screen.getByText('You have 2 pending reviews')).toBeInTheDocument();
+      expect(screen.getByText('You have 2 rides to review')).toBeInTheDocument();
       expect(screen.getByText('Review Now')).toBeInTheDocument();
     });
   });
@@ -132,12 +131,12 @@ describe('ReviewBanner', () => {
     render(<ReviewBanner onReviewClick={mockOnReviewClick} />);
 
     await waitFor(() => {
-      expect(screen.getByText('You have a pending review')).toBeInTheDocument();
+      expect(screen.getByText('How was your ride with John Doe?')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss review reminder' }));
 
-    expect(screen.queryByText('You have a pending review')).not.toBeInTheDocument();
+    expect(screen.queryByText('How was your ride with John Doe?')).not.toBeInTheDocument();
   });
 
   it('refreshes the pending list after submission instead of retaining a completed reminder', async () => {
@@ -153,10 +152,10 @@ describe('ReviewBanner', () => {
     const { rerender } = render(
       <ReviewBanner refreshVersion={0} onReviewClick={mockOnReviewClick} />
     );
-    await screen.findByText('You have a pending review');
+    await screen.findByText('How was your ride with Driver One?');
     rerender(<ReviewBanner refreshVersion={1} onReviewClick={mockOnReviewClick} />);
     await waitFor(() =>
-      expect(screen.queryByText('You have a pending review')).not.toBeInTheDocument()
+      expect(screen.queryByText('How was your ride with Driver One?')).not.toBeInTheDocument()
     );
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });

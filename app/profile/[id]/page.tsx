@@ -51,6 +51,7 @@ export default function PublicProfilePage() {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
   const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
+  const [blockedByViewer, setBlockedByViewer] = useState<{ id: string; name: string } | null>(null);
   const {
     isBlocked: isUserBlocked,
     loading: checkingBlockStatus,
@@ -67,16 +68,22 @@ export default function PublicProfilePage() {
         .from('profiles')
         .select('*')
         .eq('id', profileId)
-        .single();
+        .maybeSingle();
 
       if (profileError) throw profileError;
 
       if (!profileData) {
-        setError('Profile not found');
-        setLoading(false);
+        // A block hides the profile both ways. If this viewer made the block, offer the way back.
+        const response = await fetch('/api/users/block');
+        const { blocked = [] }: { blocked?: { id: string; name: string }[] } = response.ok
+          ? await response.json()
+          : {};
+        setBlockedByViewer(blocked.find((member) => member.id === profileId) ?? null);
+        setProfile(null);
         return;
       }
 
+      setBlockedByViewer(null);
       setProfile(profileData);
 
       // Fetch socials separately - failure to fetch (RLS block) simply means no socials to show
@@ -198,6 +205,48 @@ export default function PublicProfilePage() {
             </Link>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (!profile && blockedByViewer) {
+    return (
+      <div className="min-h-screen w-full bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 flex items-center justify-center">
+        <div className="max-w-md mx-auto p-6 text-center space-y-4">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            You blocked {blockedByViewer.name}
+          </h2>
+          <p className="text-gray-600 dark:text-gray-300">
+            You can&apos;t see each other&apos;s profiles or rides, or message each other.
+          </p>
+          <div className="flex gap-2 justify-center">
+            <button
+              type="button"
+              onClick={() => setIsBlockModalOpen(true)}
+              className="min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 px-6 font-medium text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700"
+            >
+              Unblock
+            </button>
+            <Link
+              href="/community"
+              className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-6 font-medium text-white hover:bg-blue-700"
+            >
+              Back to Community
+            </Link>
+          </div>
+        </div>
+        <BlockModal
+          isOpen={isBlockModalOpen}
+          onClose={() => setIsBlockModalOpen(false)}
+          targetUserId={blockedByViewer.id}
+          targetUserName={blockedByViewer.name}
+          isCurrentlyBlocked
+          onBlockStateChanged={() => {
+            setIsBlockModalOpen(false);
+            refetchBlockStatus();
+            loadProfile();
+          }}
+        />
       </div>
     );
   }
