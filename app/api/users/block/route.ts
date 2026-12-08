@@ -5,6 +5,60 @@ import { checkSupabaseRateLimit } from '@/libs/rateLimit';
 import { isValidUUID } from '@/libs/validation';
 
 /**
+ * Lists the members the current user blocked, with names, so they can unblock them.
+ * A block hides the blocked member's profile from the blocker, so names come from the admin client,
+ * limited to the caller's own blocks.
+ * GET /api/users/block
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const { user, authError, supabase } = await getAuthenticatedUser(request);
+
+    if (authError || !user) {
+      return createUnauthorizedResponse(authError);
+    }
+
+    const { data: blocks, error: blocksError } = await supabase
+      .from('user_blocks')
+      .select('blocked_id, created_at')
+      .eq('blocker_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (blocksError) throw blocksError;
+    if (!blocks || blocks.length === 0) {
+      return NextResponse.json({ blocked: [] });
+    }
+
+    const { data: profiles, error: profilesError } = await createAdminClient()
+      .from('profiles')
+      .select('id, first_name, last_name')
+      .in(
+        'id',
+        blocks.map((block) => block.blocked_id)
+      );
+
+    if (profilesError) throw profilesError;
+
+    const names = new Map(
+      (profiles ?? []).map((profile) => [
+        profile.id,
+        `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || 'Community member',
+      ])
+    );
+
+    return NextResponse.json({
+      blocked: blocks.map((block) => ({
+        id: block.blocked_id,
+        name: names.get(block.blocked_id) ?? 'Community member',
+      })),
+    });
+  } catch (error: unknown) {
+    console.error('Error listing blocked users:', error);
+    return NextResponse.json({ error: 'Failed to load blocked members' }, { status: 500 });
+  }
+}
+
+/**
  * Block another user. Creates a two-way mirror block preventing messaging and profile viewing.
  * Rate limited to 10 block actions per hour per user.
  * POST /api/users/block

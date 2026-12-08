@@ -121,7 +121,7 @@ export default function BlockModal({
                       <>
                         <strong>{targetUserName}</strong> will not be able to message you, view your
                         profile, or see your social links. You also won&apos;t see their posts or
-                        profile.
+                        profile. You can unblock them anytime from your profile.
                       </>
                     )}
                   </p>

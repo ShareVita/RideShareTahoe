@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import BlockedMembers from '@/components/BlockedMembers';
 import DeleteAccountModal from '@/components/DeleteAccountModal';
 import DeletionRequestStatus from '@/components/DeletionRequestStatus';
 import UserReviews from '@/components/UserReviews';
@@ -329,6 +330,8 @@ export default function ProfilePage() {
             <UserReviews profileId={profile.id} showAll />
           </div>
         </section>
+
+        <BlockedMembers />
 
         <div className="flex justify-center pb-4">
           <button

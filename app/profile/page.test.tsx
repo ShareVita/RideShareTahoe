@@ -40,6 +40,13 @@ jest.mock(
     }
 );
 jest.mock(
+  '../../components/BlockedMembers',
+  () =>
+    function MockBlockedMembers() {
+      return null;
+    }
+);
+jest.mock(
   '../../components/UserReviews',
   () =>
     function MockUserReviews() {

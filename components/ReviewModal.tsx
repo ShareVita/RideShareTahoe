@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { toast } from 'react-hot-toast';
 
 import { type Review } from '@/hooks/useReviews';
 
@@ -76,6 +77,8 @@ export default function ReviewModal({
       setRating(0);
       setComment('');
 
+      toast.success(`Thanks! Your review of ${pendingReview.other_participant_name} is posted.`);
+
       // Notify parent component
       if (onReviewSubmitted && data.review) {
         onReviewSubmitted(data.review);
@@ -102,6 +105,9 @@ export default function ReviewModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-modal-title"
       className="fixed inset-0 bg-black/50 flex items-start sm:items-center justify-center z-50 p-4"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
@@ -111,7 +117,9 @@ export default function ReviewModal({
       <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto my-4 sm:my-0 shadow-xl">
         <div className="p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Leave a Review</h2>
+            <h2 id="review-modal-title" className="text-xl font-semibold text-gray-900">
+              Leave a Review
+            </h2>
             <button
               onClick={handleClose}
               className="text-gray-400 hover:text-gray-600"
@@ -130,10 +138,10 @@ export default function ReviewModal({
 
           <div className="mb-4">
             <p className="text-gray-600 mb-2">
-              How was your meeting with{' '}
+              How was your ride with{' '}
               <span className="font-medium">{pendingReview.other_participant_name}</span>?
             </p>
-            <p className="text-sm text-gray-500">Meeting: {pendingReview.meeting_title}</p>
+            <p className="text-sm text-gray-500">Ride: {pendingReview.meeting_title}</p>
           </div>
 
           <form onSubmit={handleSubmit}>
@@ -177,17 +185,11 @@ export default function ReviewModal({
                 onChange={(e) => setComment(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-black"
                 rows={4}
-                placeholder="Share your experience with this meeting..."
+                placeholder="What should other members know about riding with them?"
                 style={{ backgroundColor: 'white' }}
               />
               <p className="text-xs text-gray-500 mt-1">
-                {
-                  comment
-                    .trim()
-                    .split(' ')
-                    .filter((word) => word.length > 0).length
-                }{' '}
-                words
+                {comment.trim().split(/\s+/).filter(Boolean).length} words
               </p>
             </div>
 

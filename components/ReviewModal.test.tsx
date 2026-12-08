@@ -41,7 +41,7 @@ describe('ReviewModal', () => {
     );
 
     expect(screen.getByText('Leave a Review')).toBeInTheDocument();
-    expect(screen.getByText(/How was your meeting with/)).toBeInTheDocument();
+    expect(screen.getByText(/How was your ride with/)).toBeInTheDocument();
     expect(screen.getByText('John Doe')).toBeInTheDocument();
   });
 
@@ -69,7 +69,7 @@ describe('ReviewModal', () => {
     );
 
     fireEvent.click(screen.getAllByText('★')[4]); // 5 stars
-    fireEvent.change(screen.getByPlaceholderText(/Share your experience/), {
+    fireEvent.change(screen.getByLabelText(/Comment/), {
       target: { value: 'Too short' },
     });
 
@@ -92,7 +92,7 @@ describe('ReviewModal', () => {
     );
 
     fireEvent.click(screen.getAllByText('★')[4]); // 5 stars
-    fireEvent.change(screen.getByPlaceholderText(/Share your experience/), {
+    fireEvent.change(screen.getByLabelText(/Comment/), {
       target: { value: 'This was a great experience, really enjoyed it.' },
     });
 
