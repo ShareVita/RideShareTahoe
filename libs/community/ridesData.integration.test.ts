@@ -461,6 +461,38 @@ describeIntegration('Rides Display Integration Test', () => {
     expect(foundDriverPost).toBe(false);
   });
 
+  it('lists flexible posts with the rides on offer, not with passengers', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const { data: flexibleRide, error } = (await user2Client
+      .from('rides')
+      .insert({
+        poster_id: user2Id,
+        posting_type: 'flexible',
+        start_location: 'Petaluma',
+        end_location: 'Truckee',
+        departure_date: tomorrow.toISOString().split('T')[0],
+        departure_time: '08:00:00',
+        status: 'active',
+        total_seats: 1,
+      } as never)
+      .select()
+      .single()) as { data: { id: string } | null; error: unknown };
+    expect(error).toBeNull();
+
+    const user1Profile = { id: user1Id, first_name: 'User', last_name: 'One' };
+    // The Find rides tab's query.
+    const offers = await fetchAllRides(user1Client, user1Profile, 1, 100, ['driver', 'flexible']);
+    const passengers = await fetchPassengerRides(user1Client, user1Profile, {
+      page: 1,
+      pageSize: 100,
+    });
+    expect(offers.rides.map((ride) => ride.id)).toEqual(
+      expect.arrayContaining([flexibleRide!.id, user2DriverRideId])
+    );
+    expect(passengers.rides.map((ride) => ride.id)).not.toContain(flexibleRide!.id);
+  });
+
   it('should return only user own posts in fetchMyRides', async () => {
     const user1Profile = {
       id: user1Id,

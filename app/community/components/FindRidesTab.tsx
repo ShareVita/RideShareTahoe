@@ -63,7 +63,8 @@ export function RidesTab({
     staleTime: 0,
     queryFn: async () => {
       try {
-        return await fetchAllRides(supabase, user, currentPage, pageSize, 'driver', {
+        // Flexible posters can drive too, so their posts are rides on offer.
+        return await fetchAllRides(supabase, user, currentPage, pageSize, ['driver', 'flexible'], {
           departureFilter,
           destinationFilter,
         });
