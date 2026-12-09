@@ -15,12 +15,21 @@ const escapeHtml = (value: string) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!
   );
 
+// The repo is public, so personal inboxes live in REPORT_ALERT_EMAILS (comma-separated), not here.
+const reportAlertRecipients = () => {
+  const configured = (process.env.REPORT_ALERT_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim())
+    .filter(Boolean);
+  return configured.length > 0 ? configured : [config.resend.supportEmail];
+};
+
 const fullName = (profile?: { first_name: string | null; last_name: string | null } | null) =>
   `${profile?.first_name ?? ''} ${profile?.last_name ?? ''}`.trim() || 'A member';
 
 /**
- * Files a report about another member and emails it to the support inbox, so someone sees it
- * without an admin account. The report saves even when the email fails.
+ * Files a report about another member and emails it to REPORT_ALERT_EMAILS (default: the support
+ * inbox). The report saves even when the email fails.
  * Rate limited to 5 reports per hour per member, which also protects the daily email quota.
  * POST /api/reports
  * Body: { reported_id: UUID, reason: ReportReason, details?: string }
@@ -102,7 +111,7 @@ export async function POST(request: NextRequest) {
 
     try {
       await sendEmail({
-        to: config.resend.supportEmail,
+        to: reportAlertRecipients(),
         replyTo: user.email,
         subject: `New report about ${reportedName}`,
         text: [

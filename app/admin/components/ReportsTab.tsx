@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
+import { REPORT_REASONS } from '@/libs/reports';
 
 interface Report {
   id: string;
   reason: string;
-  details: string;
+  details: string | null;
   status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
   created_at: string;
   reporter: {
+    id: string;
     first_name: string;
     last_name: string;
   };
@@ -45,7 +47,7 @@ export default function ReportsTab({ profile }: ReportsTabProps) {
         .select(
           `
           *,
-          reporter:reporter_id(first_name, last_name),
+          reporter:reporter_id(id, first_name, last_name),
           reported:reported_id(id, first_name, last_name, is_banned)
         `
         )
@@ -80,8 +82,13 @@ export default function ReportsTab({ profile }: ReportsTabProps) {
     }
   };
 
-  const handleBanUser = async (reportId: string, userId: string) => {
-    if (!confirm('Are you sure you want to BAN this user? This will restrict their access.'))
+  const handleBanUser = async (reportId: string, userId: string, userName: string) => {
+    // Matches the database: a ban takes down active rides and blocks these writes, not sign-in.
+    if (
+      !confirm(
+        `Ban ${userName}? Their active rides come down, and they can no longer post rides, message, book seats or leave reviews.`
+      )
+    )
       return;
 
     const supabase = createClient();
@@ -105,7 +112,7 @@ export default function ReportsTab({ profile }: ReportsTabProps) {
     if (reportError) {
       toast.error('User banned, but failed to update report status');
     } else {
-      toast.success('User BANNED and report resolved');
+      toast.success(`${userName} is banned and the report is resolved`);
       setReports((prev) =>
         prev.map((r) => {
           if (r.id === reportId) {
@@ -130,6 +137,9 @@ export default function ReportsTab({ profile }: ReportsTabProps) {
     return 'bg-gray-100 text-gray-800';
   };
 
+  const name = (person?: { first_name: string; last_name: string } | null) =>
+    `${person?.first_name ?? ''} ${person?.last_name ?? ''}`.trim() || 'Unknown member';
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -138,86 +148,91 @@ export default function ReportsTab({ profile }: ReportsTabProps) {
     );
   }
 
+  const pendingCount = reports.filter((report) => report.status === 'pending').length;
+
+  // One card per report, so the reason, details and actions fit a phone screen.
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
-      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+    <section className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+      <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white">User Reports</h2>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {pendingCount === 1 ? '1 report needs review' : `${pendingCount} reports need review`}
+        </p>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-gray-500 dark:text-gray-400">
-          <thead className="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-700 dark:text-gray-300">
-            <tr>
-              <th className="px-6 py-3">Date</th>
-              <th className="px-6 py-3">Reporter</th>
-              <th className="px-6 py-3">Reported User</th>
-              <th className="px-6 py-3">Reason</th>
-              <th className="px-6 py-3">Status</th>
-              <th className="px-6 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-            {reports.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                  No reports found. Good job! 🎉
-                </td>
-              </tr>
-            ) : (
-              reports.map((report) => (
-                <tr key={report.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {new Date(report.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">
-                    {report.reporter?.first_name} {report.reporter?.last_name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <Link
-                      href={`/profile/${report.reported?.id}`}
-                      className="hover:underline font-medium text-blue-600"
+      {reports.length === 0 ? (
+        <p className="px-6 py-8 text-center text-gray-500">No reports yet.</p>
+      ) : (
+        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+          {reports.map((report) => (
+            <li key={report.id} className="p-4 sm:p-6">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3 className="font-semibold text-gray-900 dark:text-white">
+                  {REPORT_REASONS[report.reason as keyof typeof REPORT_REASONS] ?? report.reason}
+                </h3>
+                <span
+                  className={`inline-flex px-2 text-xs font-semibold leading-5 rounded-full ${getStatusBadgeClasses(
+                    report.status
+                  )}`}
+                >
+                  {report.status}
+                </span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">
+                  {new Date(report.created_at).toLocaleDateString()}
+                </span>
+              </div>
+
+              <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                <Link
+                  href={`/profile/${report.reported?.id}`}
+                  className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {name(report.reported)}
+                </Link>
+                {report.reported?.is_banned && (
+                  <span className="ml-2 text-xs font-semibold text-red-700 dark:text-red-400">
+                    Banned
+                  </span>
+                )}
+                <span className="text-gray-500 dark:text-gray-400"> reported by </span>
+                <Link
+                  href={`/profile/${report.reporter?.id}`}
+                  className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {name(report.reporter)}
+                </Link>
+              </p>
+
+              <p className="mt-2 text-sm whitespace-pre-wrap wrap-break-word text-gray-600 dark:text-gray-300">
+                {report.details?.trim() || 'No details given.'}
+              </p>
+
+              {report.status === 'pending' && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDismiss(report.id)}
+                    className="min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 px-4 text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
+                    Dismiss
+                  </button>
+                  {!report.reported?.is_banned && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleBanUser(report.id, report.reported?.id, name(report.reported))
+                      }
+                      className="min-h-11 rounded-lg border border-red-300 dark:border-red-800 px-4 text-sm font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
                     >
-                      {report.reported?.first_name} {report.reported?.last_name}
-                    </Link>
-                  </td>
-                  <td className="px-6 py-4 max-w-xl wrap-break-word text-sm text-gray-600 dark:text-gray-300">
-                    {report.reason || '—'}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span
-                      className={`inline-flex px-2 text-xs font-semibold leading-5 rounded-full ${getStatusBadgeClasses(
-                        report.status
-                      )}`}
-                    >
-                      {report.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right space-x-2">
-                    {report.status === 'pending' && (
-                      <>
-                        <button
-                          onClick={() => handleDismiss(report.id)}
-                          className="text-gray-600 hover:text-gray-900 dark:hover:text-white font-medium hover:underline"
-                        >
-                          Dismiss
-                        </button>
-                        {!report.reported?.is_banned && (
-                          <button
-                            onClick={() => handleBanUser(report.id, report.reported?.id)}
-                            className="text-red-600 hover:text-red-900 dark:hover:text-red-400 font-bold bg-white border border-red-200 px-3 py-1 rounded hover:bg-red-50"
-                          >
-                            BAN USER
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                      Ban {name(report.reported)}
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
