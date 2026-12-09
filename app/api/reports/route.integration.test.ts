@@ -103,7 +103,7 @@ describe('POST /api/reports', () => {
 
     expect(mockedSendEmail).toHaveBeenCalledTimes(1);
     const email = mockedSendEmail.mock.calls[0][0];
-    expect(email.to).toBe('support@ridesharetahoe.com');
+    expect(email.to).toEqual(['support@ridesharetahoe.com']);
     expect(email.replyTo).toBe(users.reporter.email);
     expect(email.subject).toBe('New report about Dana <b> Tester');
     expect(email.text).toContain('Reason: Harassment or Bullying');
@@ -111,6 +111,20 @@ describe('POST /api/reports', () => {
     expect(email.html).toContain('Dana &lt;b&gt; Tester');
     expect(email.html).toContain('said no &lt;script&gt;');
     expect(email.html).not.toContain('<script>');
+  });
+
+  it('sends the alert to every inbox in REPORT_ALERT_EMAILS instead of support', async () => {
+    process.env.REPORT_ALERT_EMAILS = ' owner@example.test, team@example.test ,';
+    try {
+      const response = await report({ reported_id: users.reported.id, reason: 'safety' });
+      expect(response.status).toBe(201);
+      expect(mockedSendEmail.mock.calls[0][0].to).toEqual([
+        'owner@example.test',
+        'team@example.test',
+      ]);
+    } finally {
+      delete process.env.REPORT_ALERT_EMAILS;
+    }
   });
 
   it('keeps the report when the email fails', async () => {
