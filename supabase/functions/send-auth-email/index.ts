@@ -55,15 +55,14 @@ Deno.serve(async (req: Request) => {
 
   const { user, email_data } = payload;
 
-  // Use Supabase's own verify endpoint (same as default templates).
-  // This handles PKCE correctly and redirects to our callback with ?code=
-  // which the existing OAuth handler in /api/auth/callback already processes.
-  const params = new URLSearchParams({
-    token: email_data.token_hash,
-    type: email_data.email_action_type,
-    redirect_to: email_data.redirect_to,
-  });
-  const magicLink = `${Deno.env.get('SUPABASE_URL')}/auth/v1/verify?${params}`;
+  // Link straight to the app's callback, which verifies token_hash with verifyOtp. Supabase's
+  // /auth/v1/verify page instead returns a PKCE code that only the browser that asked for the
+  // link can use, so links opened on another device, such as a phone, failed to sign in.
+  // redirect_to is already checked against the Auth allow list and carries ?next=.
+  const magicLink = new URL(email_data.redirect_to || email_data.site_url);
+  magicLink.pathname = '/api/auth/callback';
+  magicLink.searchParams.set('token_hash', email_data.token_hash);
+  magicLink.searchParams.set('type', email_data.email_action_type);
 
   const { error } = await resend.emails.send({
     from: `${APP_NAME} <${FROM_EMAIL}>`,
@@ -73,7 +72,7 @@ Deno.serve(async (req: Request) => {
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
         <h2 style="color: #0f172a;">Sign in to ${APP_NAME}</h2>
         <p style="color: #475569;">Click the button below to securely sign in. This link expires in 1 hour.</p>
-        <a href="${escapeHtml(magicLink)}"
+        <a href="${escapeHtml(magicLink.href)}"
            style="display: inline-block; margin: 24px 0; padding: 12px 24px; background: #10b981; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;">
           Sign in to ${APP_NAME}
         </a>
