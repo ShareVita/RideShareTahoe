@@ -147,6 +147,28 @@ it('does not record activity for a failed exchange', async () => {
   expect(response.headers.get('location')).toContain('error=session_exchange_failed');
   expect(activity.insert).not.toHaveBeenCalled();
 });
+it.each([
+  // An email link opened twice: Supabase's verify page redirects here with otp_expired.
+  ['error=access_denied&error_code=otp_expired', 'link_expired'],
+  // An expired token_hash link.
+  ['token_hash=used&type=email', 'link_expired'],
+  // Cancelling Google consent is also access_denied, but nothing expired.
+  ['error=access_denied', 'access_denied'],
+])('sends failed sign-in %s back to login as %s, keeping next', async (params, reason) => {
+  setup(completeProfile, { id: 1 });
+  const client = await createClient();
+  client.auth.verifyOtp = jest.fn().mockResolvedValue({
+    data: { session: null, user: null },
+    error: { code: 'otp_expired', message: 'Email link is invalid or has expired' },
+  });
+  const response = await GET(
+    new NextRequest(`http://localhost/api/auth/callback?${params}&next=%2Fmessages%3Fthread%3D42`)
+  );
+  const location = new URL(response.headers.get('location')!);
+  expect(location.pathname).toBe('/login');
+  expect(location.searchParams.get('error')).toBe(reason);
+  expect(location.searchParams.get('next')).toBe('/messages?thread=42');
+});
 it('fails closed on welcome history lookup errors but still records login', async () => {
   const { chain, activity } = setup(completeProfile, null, {}, 'member@example.test');
   chain.maybeSingle
