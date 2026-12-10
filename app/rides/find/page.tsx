@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getSEOTags } from '@/libs/seo';
-import { createAdminClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import config from '@/config';
 import {
   fetchPublicRecentRides,
@@ -59,11 +60,27 @@ export default async function FindRidePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [upcoming, past, params] = await Promise.all([
+  const supabase = await createClient();
+  const [
+    {
+      data: { user },
+    },
+    upcoming,
+    past,
+    params,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
     loadRides('upcoming', () => fetchPublicUpcomingRides(createAdminClient())),
     loadRides('recent', () => fetchPublicRecentRides(createAdminClient())),
     searchParams,
   ]);
+
+  // This board is for visitors: its posts can only be messaged after signing in. Members get
+  // Community, where the same posts show with Message and Request, as the home page does.
+  if (user) {
+    redirect('/community');
+  }
+
   const filters = parsePublicRideFilters(params);
   const filtered = Object.keys(filters).length > 0;
   const now = new Date();
