@@ -713,7 +713,7 @@ export default function MessagesPage() {
                                       disabled={actionInProgress}
                                       className="flex-1 rounded-2xl border border-blue-400 bg-blue-50 min-h-11 px-3 py-2 text-sm font-semibold text-blue-600 transition disabled:opacity-70"
                                     >
-                                      Approve
+                                      {isUserDriver ? 'Approve' : 'Accept'}
                                     </button>
                                     <button
                                       type="button"
@@ -721,7 +721,7 @@ export default function MessagesPage() {
                                       disabled={actionInProgress}
                                       className="flex-1 rounded-2xl border border-red-400 bg-red-50 min-h-11 px-3 py-2 text-sm font-semibold text-red-600 transition disabled:opacity-70"
                                     >
-                                      Deny
+                                      Decline
                                     </button>
                                   </div>
                                 )}
@@ -749,7 +749,7 @@ export default function MessagesPage() {
                       )}
                       {!bookingRequestsLoading && bookingRequests.length === 0 && (
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                          No ride requests yet.
+                          No open ride requests.
                         </p>
                       )}
                     </div>

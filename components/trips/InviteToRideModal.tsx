@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { fetchMyRides } from '@/libs/community/ridesData';
 import type { RidePostType, CommunityUser } from '@/app/community/types';
 import { toast } from 'react-hot-toast';
-import { tahoeDateTime, formatDateLabel } from '@/lib/dateFormat';
+import { tahoeDateTime, formatDateLabel, formatTimeLabel } from '@/lib/dateFormat';
 
 interface InviteToRideModalProps {
   isOpen: boolean;
@@ -162,7 +162,7 @@ export default function InviteToRideModal({
                           </p>
                           <p className="text-sm text-gray-500 dark:text-gray-400">
                             {formatDateLabel(ride.departure_date)} at{' '}
-                            {ride.departure_time.slice(0, 5)}
+                            {formatTimeLabel(ride.departure_time) ?? ride.departure_time}
                           </p>
                           <p className="text-xs text-gray-400 mt-1">
                             {ride.available_seats} {ride.available_seats === 1 ? 'seat' : 'seats'}{' '}
@@ -178,7 +178,7 @@ export default function InviteToRideModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-slate-800 dark:border-slate-700 dark:text-gray-300 dark:hover:bg-slate-700"
+                    className="min-h-11 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-slate-800 dark:border-slate-700 dark:text-gray-300 dark:hover:bg-slate-700"
                   >
                     Cancel
                   </button>
@@ -186,7 +186,7 @@ export default function InviteToRideModal({
                     type="button"
                     disabled={!selectedRideId || inviting}
                     onClick={handleInvite}
-                    className="inline-flex justify-center rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-blue-400 disabled:cursor-not-allowed"
+                    className="inline-flex min-h-11 items-center justify-center rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-blue-400 disabled:cursor-not-allowed"
                   >
                     {inviting ? 'Inviting...' : 'Send Invitation'}
                   </button>
