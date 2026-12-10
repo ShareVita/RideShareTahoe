@@ -3,6 +3,7 @@ import Login from './page';
 
 const mockPush = jest.fn();
 let mockNext = '/messages?thread=42&view=unread';
+let mockError: string | null = null;
 const mockAuth = {
   getSession: jest.fn(),
   signInWithOAuth: jest.fn(),
@@ -10,13 +11,15 @@ const mockAuth = {
 };
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => new URLSearchParams({ next: mockNext }),
+  useSearchParams: () =>
+    new URLSearchParams({ next: mockNext, ...(mockError ? { error: mockError } : {}) }),
 }));
 jest.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: mockAuth }) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockNext = '/messages?thread=42&view=unread';
+  mockError = null;
   mockAuth.getSession.mockResolvedValue({ data: { session: null } });
   mockAuth.signInWithOAuth.mockResolvedValue({ error: null });
   mockAuth.signInWithOtp.mockResolvedValue({ error: null });
@@ -52,4 +55,15 @@ it.each([
   mockAuth.getSession.mockResolvedValue({ data: { session: {} } });
   render(<Login />);
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith(destination));
+});
+
+it('explains an expired link on the card until a new one is sent', async () => {
+  mockError = 'link_expired';
+  render(<Login />);
+  expect(screen.getByRole('alert')).toHaveTextContent('expired or was already used');
+  fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
+    target: { value: 'member@example.test' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Send Magic Link' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 });

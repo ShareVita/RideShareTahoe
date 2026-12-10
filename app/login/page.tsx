@@ -8,6 +8,23 @@ import config from '@/config';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { safeNextPath, withNextPath } from '@/lib/authRedirect';
 
+/** Plain-language text for the reasons /api/auth/callback sends back. */
+function signInErrorMessage(reason: string | null): string | null {
+  switch (reason) {
+    case null:
+      return null;
+    case 'link_expired':
+      return "That sign-in link has expired or was already used. Enter your email and we'll send you a new one.";
+    case 'session_exchange_failed':
+    case 'no_session':
+      return "We couldn't finish signing you in. Try again below. If you used an email link, request a new one and open it on this device.";
+    case 'unexpected_error':
+      return 'Something went wrong while signing you in. Please try again.';
+    default:
+      return "Sign-in didn't finish. Please try again.";
+  }
+}
+
 /**
  * Renders the signin experience for Supabase auth with Google or magic links.
  */
@@ -34,29 +51,8 @@ function LoginContent() {
     checkSession();
   }, [router, supabase.auth, next]);
 
-  // Handle error messages from OAuth callback
-  useEffect(() => {
-    const error = searchParams.get('error');
-    if (error) {
-      let errorMessage: string;
-
-      switch (error) {
-        case 'session_exchange_failed':
-          errorMessage = 'Failed to establish session. Please try signing in again.';
-          break;
-        case 'no_session':
-          errorMessage = 'Session not created. Please try signing in again.';
-          break;
-        case 'unexpected_error':
-          errorMessage = 'An unexpected error occurred. Please try again.';
-          break;
-        default:
-          errorMessage = `Sign-in error: ${error}`;
-      }
-
-      toast.error(errorMessage);
-    }
-  }, [searchParams]);
+  // A failed sign-in from /api/auth/callback. Shown on the card, not as a toast, so it stays readable.
+  const signInError = signInErrorMessage(searchParams.get('error'));
 
   const handleSignup = async (
     e: React.FormEvent | React.MouseEvent,
@@ -140,6 +136,15 @@ function LoginContent() {
             </div>
 
             <div className="mt-8 space-y-5">
+              {/* Once a new link is on its way, the old failure no longer applies. */}
+              {signInError && !isDisabled && (
+                <p
+                  role="alert"
+                  className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100"
+                >
+                  {signInError}
+                </p>
+              )}
               <button
                 type="button"
                 className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/90 px-6 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-300 dark:hover:border-white/40 hover:shadow-lg"

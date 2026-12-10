@@ -207,6 +207,19 @@ async function processAuthenticatedUser(
 }
 
 /**
+ * Sends a failed sign-in back to /login with a reason, keeping the page the member was heading to,
+ * so signing in again still lands them there.
+ */
+function failureRedirect(requestUrl: URL, reason: string): NextResponse {
+  const url = new URL(
+    withNextPath('/login', safeNextPath(requestUrl.searchParams.get('next'))),
+    requestUrl.origin
+  );
+  url.searchParams.set('error', reason);
+  return NextResponse.redirect(url);
+}
+
+/**
  * Handles the OAuth PKCE code exchange flow (Google).
  */
 async function processCodeExchange(requestUrl: URL, code: string): Promise<NextResponse> {
@@ -219,14 +232,12 @@ async function processCodeExchange(requestUrl: URL, code: string): Promise<NextR
 
   if (exchangeError) {
     console.error('Session exchange error:', exchangeError);
-    return NextResponse.redirect(
-      new URL('/login?error=session_exchange_failed', requestUrl.origin)
-    );
+    return failureRedirect(requestUrl, 'session_exchange_failed');
   }
 
   if (!data.session || !data.user) {
     console.error('No session or user created after code exchange');
-    return NextResponse.redirect(new URL('/login?error=no_session', requestUrl.origin));
+    return failureRedirect(requestUrl, 'no_session');
   }
 
   return processAuthenticatedUser(requestUrl, supabase, data.user);
@@ -250,14 +261,15 @@ async function processMagicLink(
 
   if (verifyError) {
     console.error('Magic link verification error:', verifyError);
-    return NextResponse.redirect(
-      new URL('/login?error=session_exchange_failed', requestUrl.origin)
+    return failureRedirect(
+      requestUrl,
+      verifyError.code === 'otp_expired' ? 'link_expired' : 'session_exchange_failed'
     );
   }
 
   if (!data.session || !data.user) {
     console.error('No session or user created after magic link verification');
-    return NextResponse.redirect(new URL('/login?error=no_session', requestUrl.origin));
+    return failureRedirect(requestUrl, 'no_session');
   }
 
   return processAuthenticatedUser(requestUrl, supabase, data.user);
@@ -278,9 +290,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   if (error) {
     console.error('OAuth error:', error, errorDescription);
-    return NextResponse.redirect(
-      new URL('/login?error=' + encodeURIComponent(error), requestUrl.origin)
-    );
+    // Supabase's verify page sends an expired or already-used email link here as otp_expired.
+    const reason =
+      requestUrl.searchParams.get('error_code') === 'otp_expired' ? 'link_expired' : error;
+    return failureRedirect(requestUrl, reason);
   }
 
   // Google OAuth flow
@@ -289,7 +302,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       return await processCodeExchange(requestUrl, code);
     } catch (err) {
       console.error('Unexpected error during session exchange:', err);
-      return NextResponse.redirect(new URL('/login?error=unexpected_error', requestUrl.origin));
+      return failureRedirect(requestUrl, 'unexpected_error');
     }
   }
 
@@ -299,7 +312,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       return await processMagicLink(requestUrl, tokenHash, type);
     } catch (err) {
       console.error('Unexpected error during magic link verification:', err);
-      return NextResponse.redirect(new URL('/login?error=unexpected_error', requestUrl.origin));
+      return failureRedirect(requestUrl, 'unexpected_error');
     }
   }
 
