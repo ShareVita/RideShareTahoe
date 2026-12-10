@@ -18,8 +18,16 @@ describe('POST /api/trips/invitations', () => {
 
   function setup(
     availableSeats: number | null,
-    error: { code: string; message: string } | null = null
+    error: { code: string; message: string } | null = null,
+    existingBooking: { id: string; status: string } | null = null
   ) {
+    const write = () => ({
+      select: jest.fn(() => ({
+        single: jest.fn().mockResolvedValue({ data: error ? null : { id: 'booking-1' }, error }),
+      })),
+    });
+    const insert = jest.fn(write);
+    const update = jest.fn(() => ({ eq: jest.fn(write) }));
     const supabase = {
       from: jest.fn((table: string) => {
         const chain = { eq: jest.fn(), in: jest.fn(), single: jest.fn(), maybeSingle: jest.fn() };
@@ -37,22 +45,14 @@ describe('POST /api/trips/invitations', () => {
               }
             : table === 'profiles'
               ? { first_name: 'Driver', last_name: 'Test', deleted_at: null }
-              : null;
+              : existingBooking;
         chain.single.mockResolvedValue({ data, error: null });
         chain.maybeSingle.mockResolvedValue({ data, error: null });
-        return {
-          select: jest.fn(() => chain),
-          insert: jest.fn(() => ({
-            select: jest.fn(() => ({
-              single: jest
-                .fn()
-                .mockResolvedValue({ data: error ? null : { id: 'booking-1' }, error }),
-            })),
-          })),
-        };
+        return { select: jest.fn(() => chain), insert, update };
       }),
     };
     (getAuthenticatedUser as jest.Mock).mockResolvedValue({ user: { id: 'driver' }, supabase });
+    return { insert, update };
   }
 
   async function invite() {
@@ -90,4 +90,27 @@ describe('POST /api/trips/invitations', () => {
     expect(await response.json()).toEqual({ error: 'No seats available' });
     expect(sendConversationMessage).not.toHaveBeenCalled();
   });
+
+  it('reopens a declined request or cancelled invitation as the new invitation', async () => {
+    const { insert, update } = setup(2, null, { id: 'booking-1', status: 'cancelled' });
+    const response = await invite();
+    expect(response.status).toBe(200);
+    expect(insert).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'invited', pickup_location: 'San Francisco' })
+    );
+    expect(sendConversationMessage).toHaveBeenCalled();
+  });
+
+  it.each(['pending', 'invited', 'confirmed', 'completed'])(
+    'refuses to invite a rider whose booking is %s',
+    async (status) => {
+      const { insert, update } = setup(2, null, { id: 'booking-1', status });
+      const response = await invite();
+      expect(response.status).toBe(400);
+      expect(insert).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+      expect(sendConversationMessage).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -352,6 +352,30 @@ describe('Booking, review and message write rules over real Auth/PostgREST', () 
     }
   );
 
+  it('lets only the driver reopen a cancelled booking as an invitation', async () => {
+    const { booking } = await fixture('cancelled');
+    expect(
+      (
+        await passenger.client
+          .from('trip_bookings')
+          .update({ status: 'invited' })
+          .eq('id', booking.id)
+      ).error
+    ).not.toBeNull();
+    expect((await storedBooking(booking.id))?.status).toBe('cancelled');
+    ok(
+      await driver.client
+        .from('trip_bookings')
+        .update({ status: 'invited', driver_notes: 'room for your skis' })
+        .eq('id', booking.id)
+    );
+    expect(await storedBooking(booking.id)).toMatchObject({
+      status: 'invited',
+      driver_notes: 'room for your skis',
+      confirmed_at: null,
+    });
+  });
+
   it.each(['confirmed', 'completed'])(
     'allows past Pacific %s participant reviews and derives roles',
     async (status) => {

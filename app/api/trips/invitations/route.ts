@@ -72,34 +72,50 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ride is no longer active' }, { status: 400 });
     }
 
-    const { data: existingBooking } = await supabase
+    const { data: existingBooking, error: existingBookingError } = await supabase
       .from('trip_bookings')
       .select('id, status')
       .eq('ride_id', body.ride_id)
       .eq('passenger_id', body.passenger_id)
-      .in('status', ['pending', 'confirmed', 'invited'])
       .maybeSingle();
 
-    if (existingBooking) {
+    if (existingBookingError) {
+      console.error('Error checking existing booking', existingBookingError);
+      return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+
+    if (existingBooking && existingBooking.status !== 'cancelled') {
       return NextResponse.json(
         { error: 'This rider already has a booking or invitation for this ride' },
         { status: 400 }
       );
     }
 
-    const { data: booking, error: insertError } = await supabase
-      .from('trip_bookings')
-      .insert({
-        ride_id: body.ride_id,
-        driver_id: user.id,
-        passenger_id: body.passenger_id,
-        pickup_location: body.pickup_location,
-        pickup_time: new Date(body.pickup_time).toISOString(),
-        status: 'invited',
-        driver_notes: body.driver_notes,
-      })
-      .select()
-      .single();
+    const invitation = {
+      pickup_location: body.pickup_location,
+      pickup_time: new Date(body.pickup_time).toISOString(),
+      status: 'invited',
+      driver_notes: body.driver_notes ?? null,
+    };
+    // A rider has one booking row per ride, so a declined request or cancelled invitation is
+    // reopened as this invitation, the same way a rider's new request reopens it.
+    const { data: booking, error: insertError } = existingBooking
+      ? await supabase
+          .from('trip_bookings')
+          .update(invitation)
+          .eq('id', existingBooking.id)
+          .select()
+          .single()
+      : await supabase
+          .from('trip_bookings')
+          .insert({
+            ride_id: body.ride_id,
+            driver_id: user.id,
+            passenger_id: body.passenger_id,
+            ...invitation,
+          })
+          .select()
+          .single();
 
     if (insertError) {
       const capacityConflict =
