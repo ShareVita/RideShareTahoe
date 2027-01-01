@@ -135,6 +135,38 @@ describe('Write hardening with real Auth/PostgREST', () => {
     expect(stored.data?.is_admin).toBe(false);
   });
 
+  it('does not let a member pose as RideShareTahoe staff', async () => {
+    // The profile form saves with upsert, so check that path as well as update.
+    for (const change of [
+      { first_name: 'Official', last_name: 'Supp0rt' },
+      { first_name: 'Ride Share Tahoe' },
+      { bio: 'Official RideShareTahoe Security' },
+    ]) {
+      const upsert = await sender.client.from('profiles').upsert({ id: sender.id, ...change });
+      expect(upsert.error?.code).toBe('23514');
+      const update = await sender.client.from('profiles').update(change).eq('id', sender.id);
+      expect(update.error?.code).toBe('23514');
+    }
+    const realName = await sender.client
+      .from('profiles')
+      .update({ first_name: 'Dana', last_name: 'Stafford', bio: 'I support local ski shops.' })
+      .eq('id', sender.id);
+    expect(realName.error).toBeNull();
+
+    // Server tooling may still set a staff name, and a row that already has one can be banned.
+    const staffName = await admin
+      .from('profiles')
+      .update({ first_name: 'RideShareTahoe', last_name: 'Support' })
+      .eq('id', recipient.id);
+    expect(staffName.error).toBeNull();
+    const ban = await moderator.client
+      .from('profiles')
+      .update({ is_banned: true })
+      .eq('id', recipient.id);
+    expect(ban.error).toBeNull();
+    await admin.from('profiles').update({ is_banned: false }).eq('id', recipient.id);
+  });
+
   it('does not let anonymous callers or members reset rate limits', async () => {
     for (const client of [anon, sender.client]) {
       const { error } = await client.rpc('cleanup_old_rate_limits', { p_older_than_hours: 0 });

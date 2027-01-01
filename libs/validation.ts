@@ -14,6 +14,49 @@ export const validatePhoneNumber = (phone: string) => {
   return phoneRegex.test(phone.replaceAll(/[()\s-]/g, ''));
 };
 
+// Keep in step with name_words in the guard_profile_impersonation database trigger, which
+// enforces the rule; this copy only lets the profile form explain it next to the field.
+const STAFF_NAME_WORDS = [
+  'support',
+  'admin',
+  'official',
+  'security',
+  'moderator',
+  'verification',
+  'helpdesk',
+  'customerservice',
+  'rideshare',
+];
+
+/** Whether a name poses as RideShareTahoe staff, such as "Official Support" or "Supp0rt". */
+export const isStaffImpersonatingName = (name: string) => {
+  const lookalikes: Record<string, string> = {
+    '0': 'o',
+    '1': 'i',
+    '3': 'e',
+    '4': 'a',
+    '@': 'a',
+    '5': 's',
+    $: 's',
+    '7': 't',
+    а: 'a',
+    е: 'e',
+    о: 'o',
+    р: 'p',
+    с: 'c',
+    х: 'x',
+    у: 'y',
+    к: 'k',
+    і: 'i',
+    ј: 'j',
+  };
+  const normalized = [...name.toLowerCase()]
+    .map((character) => lookalikes[character] ?? character)
+    .join('')
+    .replaceAll(/[^a-z]/g, '');
+  return STAFF_NAME_WORDS.some((word) => normalized.includes(word));
+};
+
 export const validateRequired = (value: unknown, fieldName: string) => {
   if (!value || (typeof value === 'string' && value.trim() === '')) {
     throw new Error(`${fieldName} is required`);

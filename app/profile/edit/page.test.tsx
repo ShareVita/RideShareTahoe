@@ -211,6 +211,27 @@ describe('ProfileEditPage', () => {
     expect(mutateMock).not.toHaveBeenCalled();
   });
 
+  it('refuses a name that poses as RideShareTahoe staff and explains why', () => {
+    setHooksToDefault();
+    render(<ProfileEditPage />);
+    const lastName = screen.getByLabelText(/Last name/i);
+
+    // Shown while typing, before Save, so the member knows at once.
+    fireEvent.change(lastName, { target: { value: 'Supp0rt' } });
+    const staffNameMessage =
+      'Names can’t include words like Support, Admin, Official or RideShareTahoe.';
+    expect(lastName).toHaveAccessibleDescription(staffNameMessage);
+    fireEvent.click(screen.getByLabelText(/I agree to the/i));
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+    expect(mutateMock).not.toHaveBeenCalled();
+    expect(lastName).toHaveFocus();
+
+    fireEvent.change(lastName, { target: { value: 'Stafford' } });
+    expect(screen.queryByText(staffNameMessage)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Save profile/i }));
+    expect(mutateMock).toHaveBeenCalled();
+  });
+
   it('shows loading state when user or profile data is loading', () => {
     useUserMock.mockReturnValue({ user: null, session: null, loading: true, signOut: jest.fn() });
     useUserProfileMock.mockReturnValue(
