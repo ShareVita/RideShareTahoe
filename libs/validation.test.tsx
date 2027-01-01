@@ -1,4 +1,5 @@
 import {
+  isStaffImpersonatingName,
   validateEmail,
   validatePhoneNumber,
   validateRequired,
@@ -44,6 +45,27 @@ describe('libs/validation.js - Utility Functions', () => {
       expect(validateEmail('user @domain.com')).toBe(false);
       expect(validateEmail('123')).toBe(false);
     });
+  });
+
+  describe('isStaffImpersonatingName', () => {
+    test.each([
+      'Official',
+      'RideShareTahoe',
+      'Ride Share-Tahoe',
+      'Supp0rt',
+      'Adm1n',
+      'S3curity Team',
+      'Suppоrt', // Cyrillic о
+      'Help Desk',
+    ])('refuses %s', (name) => {
+      expect(isStaffImpersonatingName(name)).toBe(true);
+    });
+    test.each(['Amy', 'Whittle', 'Stafford', "O'Connor", 'Ride', 'Tahoe', ''])(
+      'allows %s',
+      (name) => {
+        expect(isStaffImpersonatingName(name)).toBe(false);
+      }
+    );
   });
 
   describe('validatePhoneNumber', () => {

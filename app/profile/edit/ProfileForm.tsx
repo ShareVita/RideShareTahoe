@@ -9,6 +9,7 @@ import PhotoUpload from '@/components/ui/PhotoUpload';
 import toast from 'react-hot-toast';
 import { safeNextPath } from '@/lib/authRedirect';
 import { socialHref } from '@/libs/socialLinks';
+import { isStaffImpersonatingName } from '@/libs/validation';
 import {
   SKI_DAYS,
   SKI_LEVELS,
@@ -228,9 +229,16 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
   >('idle');
   const [validationMessage, setValidationMessage] = useState<string>('');
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  // Shown after the first Save and cleared as each field is fixed.
-  const firstNameMissing = hasSubmitted && !formState.first_name.trim();
-  const lastNameMissing = hasSubmitted && !formState.last_name.trim();
+  // A missing name shows after the first Save; a staff name shows at once. Both clear when fixed.
+  const nameError = (value: string, missing: string) => {
+    if (hasSubmitted && !value.trim()) return missing;
+    if (isStaffImpersonatingName(value)) {
+      return 'Names can’t include words like Support, Admin, Official or RideShareTahoe.';
+    }
+    return undefined;
+  };
+  const firstNameError = nameError(formState.first_name, 'Enter your first name.');
+  const lastNameError = nameError(formState.last_name, 'Enter your last name.');
   // A name or an email in a social field can't be linked, so ask for a handle or link.
   const invalidSocials = SOCIAL_FIELDS.filter(
     ({ key, kind }) => formState[key].trim() && !socialHref(kind, formState[key])
@@ -319,8 +327,11 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
     // page order; the form is long, so an error by the Save button goes unseen.
     const firstInvalid = (
       [
-        ['first_name', !formState.first_name.trim()],
-        ['last_name', !formState.last_name.trim()],
+        [
+          'first_name',
+          !formState.first_name.trim() || isStaffImpersonatingName(formState.first_name),
+        ],
+        ['last_name', !formState.last_name.trim() || isStaffImpersonatingName(formState.last_name)],
         ['zip_code', zipInvalid],
         ...SOCIAL_FIELDS.map(({ key }) => [key, invalidSocials.includes(key)] as const),
         ['terms-agreement', !hasExistingConsent && !agreedToTerms],
@@ -422,13 +433,13 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             autoComplete="given-name"
             value={formState.first_name}
             onChange={handleInputChange}
-            aria-invalid={firstNameMissing}
-            aria-describedby={firstNameMissing ? 'first_name-error' : undefined}
+            aria-invalid={Boolean(firstNameError)}
+            aria-describedby={firstNameError ? 'first_name-error' : undefined}
             className={getInputClass(formState.first_name)}
           />
-          {firstNameMissing && (
+          {firstNameError && (
             <span id="first_name-error" className="block text-sm text-red-600 dark:text-red-400">
-              Enter your first name.
+              {firstNameError}
             </span>
           )}
         </label>
@@ -440,13 +451,13 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             autoComplete="family-name"
             value={formState.last_name}
             onChange={handleInputChange}
-            aria-invalid={lastNameMissing}
-            aria-describedby={lastNameMissing ? 'last_name-error' : undefined}
+            aria-invalid={Boolean(lastNameError)}
+            aria-describedby={lastNameError ? 'last_name-error' : undefined}
             className={getInputClass(formState.last_name)}
           />
-          {lastNameMissing && (
+          {lastNameError && (
             <span id="last_name-error" className="block text-sm text-red-600 dark:text-red-400">
-              Enter your last name.
+              {lastNameError}
             </span>
           )}
         </label>
